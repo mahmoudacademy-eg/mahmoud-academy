@@ -1,0 +1,166 @@
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+const GRADES = [
+  'الصف الأول الابتدائي',
+  'الصف الثاني الابتدائي',
+  'الصف الثالث الابتدائي',
+  'الصف الرابع الابتدائي',
+  'الصف الخامس الابتدائي',
+  'الصف السادس الابتدائي',
+  'الصف الأول الإعدادي',
+  'الصف الثاني الإعدادي',
+  'الصف الثالث الإعدادي',
+  'الصف الأول الثانوي',
+  'الصف الثاني الثانوي',
+  'الصف الثالث الثانوي',
+];
+
+const AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+function ar(n) {
+  return String(n).replace(/\d/g, (d) => AR_DIGITS[Number(d)]);
+}
+
+function fmtDate(d) {
+  if (!d) return '';
+  try {
+    return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: 'Africa/Cairo',
+    }).format(new Date(d));
+  } catch (e) {
+    return String(d);
+  }
+}
+
+function fmtDay(d) {
+  if (!d) return '';
+  try {
+    return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { dateStyle: 'medium', timeZone: 'Africa/Cairo' }).format(new Date(d));
+  } catch (e) {
+    return String(d);
+  }
+}
+
+function money(n) {
+  const v = Number(n || 0);
+  return v === 0 ? 'مجانًا' : v + ' جنيه';
+}
+
+function navFor(user) {
+  if (!user) {
+    return [
+      ['/', 'الرئيسية'],
+      ['/login', 'دخول الطالب'],
+      ['/signup', 'حساب جديد'],
+      ['/parent/login', 'ولي الأمر'],
+      ['/owner/login', 'المدرس'],
+    ];
+  }
+  if (user.role === 'owner') {
+    return [
+      ['/admin', 'لوحة التحكم'],
+      ['/admin/lessons', 'الدروس'],
+      ['/admin/packages', 'الباقات'],
+      ['/admin/codes', 'الأكواد'],
+      ['/admin/students', 'الطلبة'],
+      ['/admin/settings', 'الإعدادات'],
+    ];
+  }
+  if (user.role === 'student') {
+    return [
+      ['/app', 'دروسي'],
+      ['/app/redeem', 'كود درس'],
+    ];
+  }
+  return [['/parent', 'بوابة ولي الأمر']];
+}
+
+function flashFrom(query) {
+  if (!query) return '';
+  let html = '';
+  if (query.ok) html += '<div class="flash ok">' + esc(query.ok) + '</div>';
+  if (query.err) html += '<div class="flash err">' + esc(query.err) + '</div>';
+  return html;
+}
+
+function layout(opts) {
+  const s = opts.s || {};
+  const user = opts.user || null;
+  const active = opts.active || '';
+  const navy = s.color_navy || '#0F1F4A';
+  const gold = s.color_gold || '#E9C46A';
+  const nav = navFor(user)
+    .map(function (item) {
+      const on = active === item[0] ? ' class="on"' : '';
+      return '<a href="' + item[0] + '"' + on + '>' + esc(item[1]) + '</a>';
+    })
+    .join('');
+  const logout = user ? '<a href="/logout">خروج</a>' : '';
+  const logo = s.logo_file_id
+    ? '<img src="/file/' + esc(s.logo_file_id) + '" alt="' + esc(s.brand) + '">'
+    : '';
+  return (
+    '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<title>' + esc(opts.title || '') + ' · ' + esc(s.brand || 'MAHMOUD ACADEMY') + '</title>' +
+    '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
+    '<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">' +
+    '<link rel="stylesheet" href="/style.css">' +
+    '<style>:root{--navy:' + esc(navy) + ';--gold:' + esc(gold) + '}</style>' +
+    '</head><body>' +
+    '<header class="hdr"><div class="in">' +
+    '<a class="brand" href="/">' + logo + '<span>' + esc(s.brand || 'MAHMOUD ACADEMY') + '<small>' + esc(s.brand_sub || '') + '</small></span></a>' +
+    '<nav class="top">' + nav + logout + '</nav>' +
+    '</div></header>' +
+    '<main class="wrap">' + flashFrom(opts.query) + (opts.body || '') + '</main>' +
+    '<footer>' +
+    (s.logo_file_id ? '<img src="/file/' + esc(s.logo_file_id) + '" alt="">' : '') +
+    '<div>' + esc(s.brand || 'MAHMOUD ACADEMY') + ' · ' + esc(s.brand_sub || '') + '</div>' +
+    '<div dir="ltr">' + esc(s.phone || '') + '</div>' +
+    '<div class="small" style="margin-top:6px"><a href="/owner/login">دخول المدرس</a> · <a href="/parent/login">بوابة ولي الأمر</a></div>' +
+    '</footer></body></html>'
+  );
+}
+
+function field(label, name, opts) {
+  const o = opts || {};
+  const id = 'f_' + name;
+  let input;
+  if (o.type === 'textarea') {
+    input = '<textarea id="' + id + '" name="' + esc(name) + '" rows="' + (o.rows || 4) + '">' + esc(o.value || '') + '</textarea>';
+  } else if (o.type === 'select') {
+    input =
+      '<select id="' + id + '" name="' + esc(name) + '">' +
+      (o.options || [])
+        .map(function (opt) {
+          const v = Array.isArray(opt) ? opt[0] : opt;
+          const t = Array.isArray(opt) ? opt[1] : opt;
+          const sel = String(o.value) === String(v) ? ' selected' : '';
+          return '<option value="' + esc(v) + '"' + sel + '>' + esc(t) + '</option>';
+        })
+        .join('') +
+      '</select>';
+  } else {
+    input =
+      '<input id="' + id + '" name="' + esc(name) + '" type="' + esc(o.type || 'text') + '"' +
+      (o.placeholder ? ' placeholder="' + esc(o.placeholder) + '"' : '') +
+      (o.value != null ? ' value="' + esc(o.value) + '"' : '') +
+      (o.dir ? ' dir="' + esc(o.dir) + '"' : '') +
+      (o.required ? ' required' : '') +
+      (o.step ? ' step="' + esc(o.step) + '"' : '') +
+      (o.min != null ? ' min="' + esc(o.min) + '"' : '') +
+      '>';
+  }
+  return '<div><label class="f" for="' + id + '">' + esc(label) + '</label>' + input + (o.hint ? '<div class="small muted" style="margin-top:4px">' + esc(o.hint) + '</div>' : '') + '</div>';
+}
+
+function pill(text, kind) {
+  return '<span class="pill ' + (kind || 'no') + '">' + esc(text) + '</span>';
+}
+
+module.exports = { esc, GRADES, ar, fmtDate, fmtDay, money, layout, field, pill, navFor };

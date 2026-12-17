@@ -1,0 +1,19 @@
+{
+  "name": "mahmoud-academy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MAHMOUD ACADEMY platform: lessons, packages, codes, quizzes, admin panel, parent portal",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node scripts/seed.js"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.2",
+    "express": "^4.21.2",
+    "multer": "^2.0.2"
+  }
+}
