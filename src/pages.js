@@ -112,7 +112,13 @@ async function home(req, res, next) {
     const body = `
 <section class="hero">
   <div class="hero-media">
-    <div class="portrait">${heroImg ? '<img src="' + esc(heroImg) + '" alt="' + esc(s.hero_title) + '">' : ''}</div>
+    <span class="glow" aria-hidden="true"></span>
+    <div class="frame">
+      <figure class="portrait">
+        ${heroImg ? '<img src="' + esc(heroImg) + '" alt="' + esc(s.hero_title) + '" width="720" height="900" decoding="async">' : ''}
+        <span class="sheen" aria-hidden="true"></span>
+      </figure>
+    </div>
   </div>
   <div class="hero-copy">
     <p class="eyebrow">منصة تعليمية · تاريخ ودراسات اجتماعية</p>
@@ -171,7 +177,19 @@ async function home(req, res, next) {
   </div>
 </section>`;
 
-    res.send(layout({ title: 'الرئيسية', user: req.user, active: '/', body, s, query: req.query }));
+    const parallax = `<script>
+(function(){var m=document.querySelector('.hero-media');if(!m)return;
+ var r=window.matchMedia('(prefers-reduced-motion: reduce)'),raf=null,on=false;
+ function apply(){raf=null;var y=Math.min(window.scrollY||0,600);m.style.transform='translate3d(0,'+(y*0.06).toFixed(1)+'px,0)';}
+ function onScroll(){if(!on||r.matches)return;if(raf===null)raf=requestAnimationFrame(apply);}
+ function set(v){on=v;if(!on)m.style.transform='';}
+ if(window.IntersectionObserver){new IntersectionObserver(function(e){set(e[0].isIntersecting)},{rootMargin:'140px'}).observe(m);}else{set(true);}
+ addEventListener('scroll',onScroll,{passive:true});
+ if(r.addEventListener)r.addEventListener('change',function(){if(r.matches)m.style.transform='';});
+})();
+</script>`;
+
+    res.send(layout({ title: 'الرئيسية', user: req.user, active: '/', body: body + parallax, s, query: req.query }));
   } catch (e) {
     next(e);
   }

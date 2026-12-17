@@ -76,11 +76,22 @@ tr:last-child td{border-bottom:0}
 .opt.wrong{border-color:rgba(239,107,107,.6);background:rgba(239,107,107,.1)}
 .navbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .hero{display:grid;gap:14px;align-items:center;margin:8px 0 4px}
-@media(min-width:760px){.hero{grid-template-columns:1fr 340px}}
+@media(min-width:760px){.hero{grid-template-columns:1fr 380px}.frame{width:380px}.glow{width:600px}}
 .hero-media{order:-1}
 @media(min-width:760px){.hero-media{order:0}}
-.portrait{position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.35);max-width:320px;margin:0 auto}
-.portrait img{display:block;width:100%;height:auto}
+.hero-media{position:relative;display:flex;align-items:center;justify-content:center;padding:12px 0 6px;will-change:transform}
+.glow{position:absolute;z-index:0;width:min(330px,92vw);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(233,196,106,.38),rgba(233,196,106,.10) 52%,transparent 72%);background:radial-gradient(circle,color-mix(in srgb,var(--gold) 38%,transparent),color-mix(in srgb,var(--gold) 10%,transparent) 52%,transparent 72%);filter:blur(16px);pointer-events:none;animation:glowpulse 14s ease-in-out infinite alternate}
+.frame{position:relative;z-index:2;width:min(230px,62vw);aspect-ratio:4/5;padding:3px;border-radius:24px;overflow:hidden;background:rgba(233,196,106,.5);background:color-mix(in srgb,var(--gold) 50%,transparent);box-shadow:0 20px 45px rgba(0,0,0,.5),0 0 0 6px rgba(233,196,106,.05);animation:breathe 8s ease-in-out infinite alternate}
+.frame:before{content:"";position:absolute;inset:-62%;z-index:0;background:conic-gradient(from 0deg,rgba(233,196,106,0) 0deg,rgba(233,196,106,0) 238deg,rgba(233,196,106,.85) 288deg,#fffbe8 322deg,rgba(233,196,106,.85) 350deg,rgba(233,196,106,0) 360deg);animation:spin 9s linear infinite;will-change:transform}
+.portrait{position:relative;z-index:1;margin:0;width:100%;height:100%;border-radius:22px;overflow:hidden;background:#0a1634}
+.portrait img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0;transform-origin:50% 22%;animation:kenburns 20s ease-in-out infinite alternate;will-change:transform}
+.sheen{position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(105deg,rgba(255,255,255,0) 36%,rgba(255,246,214,.20) 48%,rgba(255,255,255,0) 60%);transform:translateX(-130%);animation:sheen 11s ease-in-out infinite}
+@keyframes kenburns{0%{transform:scale(1)}100%{transform:scale(1.06)}}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes breathe{from{transform:translateY(0)}to{transform:translateY(-7px)}}
+@keyframes sheen{0%,52%{transform:translateX(-130%)}84%,100%{transform:translateX(130%)}}
+@keyframes glowpulse{0%{opacity:.5;transform:scale(.95)}100%{opacity:.9;transform:scale(1.05)}}
+@media(prefers-reduced-motion:reduce){.portrait img,.glow,.frame,.frame:before,.sheen{animation:none}.sheen{opacity:0}}
 .eyebrow{color:var(--gold);font-size:13px;letter-spacing:.5px;margin:0 0 2px}
 .hero h1{font-size:30px;margin:0 0 6px}
 .hero-sub{font-size:16.5px}
