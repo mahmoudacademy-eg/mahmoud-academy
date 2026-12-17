@@ -1,3 +1,7 @@
+const crypto = require('crypto');
+const CSS_TEXT = require('./style');
+const CSS_VERSION = crypto.createHash('sha1').update(CSS_TEXT).digest('hex').slice(0, 8);
+
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -110,7 +114,7 @@ function layout(opts) {
     '<title>' + esc(opts.title || '') + ' · ' + esc(s.brand || 'MAHMOUD ACADEMY') + '</title>' +
     '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
     '<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">' +
-    '<link rel="stylesheet" href="/style.css">' +
+    '<link rel="stylesheet" href="/style.css?v=' + CSS_VERSION + '">' +
     '<style>:root{--navy:' + esc(navy) + ';--gold:' + esc(gold) + '}</style>' +
     '</head><body>' +
     '<header class="hdr"><div class="in">' +
@@ -163,4 +167,4 @@ function pill(text, kind) {
   return '<span class="pill ' + (kind || 'no') + '">' + esc(text) + '</span>';
 }
 
-module.exports = { esc, GRADES, ar, fmtDate, fmtDay, money, layout, field, pill, navFor };
+module.exports = { esc, GRADES, ar, fmtDate, fmtDay, money, layout, field, pill, navFor, CSS_VERSION };

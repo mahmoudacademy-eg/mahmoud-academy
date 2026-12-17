@@ -27,7 +27,7 @@ app.use(auth.attachUser(db));
 
 app.get('/style.css', function (req, res) {
   res.setHeader('Content-Type', 'text/css; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.setHeader('Cache-Control', req.query.v ? 'public, max-age=31536000, immutable' : 'public, max-age=60');
   res.end(css);
 });
 
