@@ -97,26 +97,87 @@ async function home(req, res, next) {
   try {
     const s = await db.getSettings();
     const heroImg = s.hero_file_id ? '/file/' + s.hero_file_id : '';
-    const qr = s.qr_file_id ? '<img src="/file/' + s.qr_file_id + '" alt="كود QR" width="130" height="130" style="border-radius:12px">' : '';
-    const grades = GRADES.map(function (g, i) {
-      return '<li><a href="/signup?grade=' + (i + 1) + '">' + esc(g) + '</a></li>';
-    }).join('');
+    const qr = s.qr_file_id ? '<img src="/file/' + s.qr_file_id + '" alt="كود QR" width="120" height="120" style="border-radius:12px">' : '';
+
+    const packages = await db.all(`
+      select p.id, p.name, p.price, p.days,
+             count(pl.lesson_id)::int as lesson_count,
+             array_agg(l.title order by l.sort) filter (where l.title is not null) as lesson_titles
+        from packages p
+        left join package_lessons pl on pl.package_id = p.id
+        left join lessons l on l.id = pl.lesson_id
+       where p.active = true
+       group by p.id
+       order by p.price asc, p.id asc
+       limit 6`);
+
+    const units = await db.all(`
+      select u.id, u.title, count(l.id)::int as n
+        from units u left join lessons l on l.unit_id = u.id
+       group by u.id order by u.sort, u.id`);
+
+    const lessons = await db.all(`
+      select l.id, l.unit_id, l.title, l.summary,
+             (l.file_id is not null) as has_pdf,
+             (select count(*)::int from questions q where q.lesson_id = l.id) as qs
+        from lessons l order by l.sort, l.id`);
+
+    const totals = await db.one(`
+      select (select count(*)::int from lessons) as lessons,
+             (select count(*)::int from units) as units,
+             (select count(*)::int from packages where active = true) as packages,
+             (select count(*)::int from questions) as questions`);
+
+    const isParent = req.user && req.user.role === 'parent';
+    const ctaHref = isParent ? '/parent' : '/parent/login';
+
+    const pkgCards = packages
+      .map(function (p) {
+        const titles = (p.lesson_titles || []).slice(0, 4);
+        const more = (p.lesson_titles || []).length - titles.length;
+        return `<article class="pkg">
+          <div class="pkg-top"><h3>${esc(p.name)}</h3><div class="price"><b>${ui.ar(p.price)}</b><span>جنيه</span></div></div>
+          <div class="pkg-meta">${ui.ar(p.days)} يوم · ${ui.ar(p.lesson_count)} درس</div>
+          <ul class="pkg-list">${titles.map((t) => '<li>' + esc(t) + '</li>').join('')}${more > 0 ? '<li class="muted">و ' + ui.ar(more) + ' درس كمان</li>' : ''}</ul>
+          <a class="btn block" href="${ctaHref}">اطلب الباقة</a>
+        </article>`;
+      })
+      .join('');
+
+    const unitCards = units
+      .map(function (u) {
+        const list = lessons
+          .filter((l) => l.unit_id === u.id)
+          .map(function (l) {
+            return `<li class="lesson-row">
+              <div class="lr-main"><b>${esc(l.title)}</b><span class="small muted">${esc(l.summary).slice(0, 90)}</span></div>
+              <div class="lr-tags">
+                ${l.qs ? '<span class="pill ok">' + ui.ar(l.qs) + ' أسئلة</span>' : ''}
+                ${l.has_pdf ? '<span class="pill warn">PDF</span>' : ''}
+              </div>
+            </li>`;
+          })
+          .join('');
+        return `<div class="card unit-card">
+          <div class="unit-head"><h3>${esc(u.title)}</h3><span class="pill no">${ui.ar(u.n)} درس</span></div>
+          <ul class="lesson-list">${list || '<li class="muted small">الدروس بتتضاف قريب.</li>'}</ul>
+        </div>`;
+      })
+      .join('');
 
     const faq = [
       ['المنصة دي بتعمل إيه؟', 'بتجمع دروس التاريخ والدراسات الاجتماعية مرتبة بالوحدات: ملخص لكل درس، ومطوية مراجعة PDF، وامتحان قصير بتصحيح فوري ودرجة، وولي الأمر يتابع تقدم ابنه من بوابته.'],
       ['أعمل حساب إزاي؟', 'اضغط «إنشاء حساب جديد»، واكتب اسمك ورقم تليفونك ورقم ولي الأمر واختار صفك. بعد كده الاشتراك أو كود الدرس هو اللي بيفتح الدروس.'],
       ['الاشتراك بيشتغل إزاي؟', 'فيه طريقتين: باقة الترم بتفتح كل دروسها لمدة محددة، أو كود لدرس واحد بتكتبه في صفحة الدرس.'],
-      ['ولي الأمر يتابع إزاي؟', 'من بوابة ولي الأمر، بيدخل برقم تليفونه وكلمة سر بيعملها أول مرة، ويشوف الدروس اللي ابنه فتحها ودرجاته.'],
-      ['الفيديوهات محمية؟', 'الفيديوهات بتتفتح بس للطالب اللي عنده وصول للدرس.'],
+      ['ولي الأمر يتابع إزاي؟', 'من بوابة ولي الأمر، بيدخل برقم تليفونه وكلمة سر بيعملها أول مرة، ويشوف الدروس والحضور والواجب ودرجات ابنه.'],
+      ['الدفع إزاي؟', 'ولي الأمر بيطلب الباقة من بوابته، ويحوّل على إنستاباي أو فودافون كاش، والمستر بيفعّلها له.'],
     ]
-      .map(function (f) {
-        return '<article class="qa"><h3>' + esc(f[0]) + '</h3><p>' + esc(f[1]) + '</p></article>';
-      })
+      .map((f) => '<article class="qa"><h3>' + esc(f[0]) + '</h3><p>' + esc(f[1]) + '</p></article>')
       .join('');
 
     const body = `
-<section class="hero">
-  <div class="hero-media">
+<section class="hero${heroImg ? '' : ' no-media'}">
+  ${heroImg ? `<div class="hero-media">
     <span class="glow" aria-hidden="true"></span>
     <div class="frame">
       <figure class="portrait">
@@ -124,7 +185,7 @@ async function home(req, res, next) {
         <span class="sheen" aria-hidden="true"></span>
       </figure>
     </div>
-  </div>
+  </div>` : ''}
   <div class="hero-copy">
     <p class="eyebrow">منصة تعليمية · تاريخ ودراسات اجتماعية</p>
     <h1>${esc(s.hero_title)}</h1>
@@ -134,23 +195,27 @@ async function home(req, res, next) {
       <a class="btn" href="/signup">إنشاء حساب جديد</a>
       <a class="btn ghost" href="/login">دخول الطالب</a>
     </div>
-    <p class="small"><a href="/parent/login">بوابة ولي الأمر ←</a></p>
+    <div class="hero-badges">
+      <span>${ui.ar(totals.lessons)} درس</span>
+      <span>${ui.ar(totals.units)} وحدة</span>
+      <span>${ui.ar(totals.questions)} سؤال</span>
+      <span>متابعة ولي الأمر</span>
+    </div>
   </div>
 </section>
 
-<div class="feat">
-  <div>فيديو لكل درس</div>
-  <div>مطوية PDF للتحميل</div>
-  <div>اختبار فوري بدرجة</div>
-  <div>متابعة ولي الأمر</div>
-</div>
-
-<section>
-  <h2>نبذة عني</h2>
-  <div class="card"><p>${esc(s.about)}</p></div>
+<section class="sec-block" id="packages">
+  <div class="sec-head"><h2>الباقات</h2><span class="muted small">اختار الباقة اللي تناسبك</span></div>
+  <div class="pkg-grid">${pkgCards || '<div class="card"><p class="muted">الباقات بتتضاف قريب.</p></div>'}</div>
+  <p class="small muted center">الطلب بيوصل للمستر، وبعد تأكيد الدفع بتتفعّل الدروس على طول.</p>
 </section>
 
-<section>
+<section class="sec-block" id="lessons">
+  <div class="sec-head"><h2>الوحدات والدروس</h2><span class="muted small">${ui.ar(totals.lessons)} درس جاهز</span></div>
+  ${unitCards || '<div class="card"><p class="muted">الدروس بتتضاف قريب.</p></div>'}
+</section>
+
+<section class="sec-block">
   <h2>المنصة بتشتغل إزاي</h2>
   <ol class="steps">
     <li><span class="n">١</span><b>سجّل</b><p class="muted">اكتب اسمك ورقم تليفونك ورقم ولي الأمر واختار صفك.</p></li>
@@ -159,18 +224,23 @@ async function home(req, res, next) {
   </ol>
 </section>
 
-<section>
-  <h2>الصفوف المتاحة</h2>
-  <p class="muted">من الصف الأول الابتدائي لحد الصف الثالث الثانوي — اختار صفك وابدأ التسجيل.</p>
-  <ul class="grades">${grades}</ul>
+<section class="sec-block">
+  <h2>نبذة عني</h2>
+  <div class="card"><p>${esc(s.about)}</p></div>
+  <div class="feat">
+    <div>فيديو لكل درس</div>
+    <div>مطوية PDF للتحميل</div>
+    <div>اختبار فوري بدرجة</div>
+    <div>متابعة ولي الأمر</div>
+  </div>
 </section>
 
-<section>
+<section class="sec-block">
   <h2>أسئلة شائعة</h2>
   ${faq}
 </section>
 
-<section>
+<section class="sec-block" id="contact">
   <h2>تواصل معايا</h2>
   <div class="card inline">
     ${qr}

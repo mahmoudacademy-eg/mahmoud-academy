@@ -119,7 +119,7 @@ function layout(opts) {
     '</head><body>' +
     '<header class="hdr"><div class="in">' +
     '<a class="brand" href="/">' + logo + '<span>' + esc(s.brand || 'MAHMOUD ACADEMY') + '<small>' + esc(s.brand_sub || '') + '</small></span></a>' +
-    '<nav class="top">' + nav + logout + '<button class="theme-btn" id="themeBtn" type="button" aria-label="تبديل الوضع">الوضع</button></nav>' +
+    '<nav class="top">' + nav + logout + '</nav><button class="theme-btn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي والنهاري" title="تبديل الوضع"><svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg><svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M20.5 14.6A8.6 8.6 0 1 1 9.4 3.5a6.9 6.9 0 0 0 11.1 11.1z"/></svg></button>' +
     '</div></header>' +
     '<main class="wrap">' + flashFrom(opts.query) + (opts.body || '') + '</main>' +
     '<footer>' +
