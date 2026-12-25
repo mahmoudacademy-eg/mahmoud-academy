@@ -530,7 +530,7 @@ async function signupForm(req, res, next) {
     const s = await db.getSettings();
     const preset = req.query.grade ? GRADES[Number(req.query.grade) - 1] : '';
     const body = `
-<div class="card">
+<div class="card narrow">
   <h1>إنشاء حساب جديد</h1>
   <p class="muted">سجّل بياناتك مرة واحدة، وبعد كده افتح الدروس بالباقة أو بكود الدرس.</p>
   <form class="stack" method="post" action="/signup">
@@ -594,7 +594,7 @@ async function loginForm(req, res, next) {
   try {
     const s = await db.getSettings();
     const body = `
-<div class="card">
+<div class="card narrow">
   <h1>دخول الطالب</h1>
   <form class="stack" method="post" action="/login">
     ${field('رقم التليفون', 'phone', { required: true, dir: 'ltr', placeholder: '01xxxxxxxxx' })}
@@ -634,7 +634,7 @@ async function ownerLoginForm(req, res, next) {
     const owner = await db.one("select id from users where role = 'owner' limit 1");
     if (!owner) return res.redirect('/admin/setup');
     const body = `
-<div class="card">
+<div class="card narrow">
   <h1>دخول لوحة التحكم</h1>
   <form class="stack" method="post" action="/admin/login">
     ${field('الإيميل', 'email', { type: 'email', required: true, dir: 'ltr' })}
@@ -674,7 +674,7 @@ async function passcodeForm(req, res, next) {
   try {
     const s = await db.getSettings();
     const body = `
-<div class="card">
+<div class="card narrow">
   <h1>كود الحماية</h1>
   <p class="muted">اكتب كود الحماية اللي ظبطته للوحة التحكم.</p>
   <form class="stack" method="post" action="/admin/passcode">
@@ -713,7 +713,7 @@ async function setupForm(req, res, next) {
     const owner = await db.one("select id from users where role = 'owner' limit 1");
     if (owner) return res.redirect('/admin/login');
     const body = `
-<div class="card">
+<div class="card narrow">
   <h1>إعداد حساب المدرس</h1>
   <p class="muted">دي أول مرة المنصة تتفتح. اكتب إيميلك وكلمة السر اللي تفتح بيها لوحة التحكم — مفيش حد غيرك يعرفها.</p>
   <form class="stack" method="post" action="/admin/setup">

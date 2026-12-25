@@ -390,6 +390,7 @@ nav.top a.sec{display:none}
 .reel-cta{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 @media (prefers-reduced-motion:reduce){.reel-v,.reel-gif{display:none}.reel-still{display:block}}
 .unit-grid{display:grid;gap:0}
+.card.narrow{max-width:560px;margin-inline:auto}
 .reel-chips{display:none}
 .lesson{flex-wrap:wrap}
 .lesson-act{flex:1 0 100%;margin-top:8px}
