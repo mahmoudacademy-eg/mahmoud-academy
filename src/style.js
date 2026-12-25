@@ -289,5 +289,6 @@ th,td{padding:9px 7px;font-size:12.5px}th{font-size:11.5px}
 .brand{font-size:13.5px;gap:7px;flex:1 1 auto}.brand img{width:34px;height:34px}.brand small{font-size:10px;letter-spacing:.02em}
 nav.top{order:3;flex:1 0 100%;margin:0 -12px;padding:6px 12px 8px;gap:6px}
 nav.top a{padding:7px 12px;font-size:13px}
+nav.top a.sec{display:none}
 }
 `;

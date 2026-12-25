@@ -59,8 +59,8 @@ function navFor(user) {
   if (!user) {
     return [
       ['/', 'الرئيسية'],
-      ['/login', 'دخول الطالب'],
-      ['/signup', 'حساب جديد'],
+      ['/login', 'دخول الطالب', 'sec'],
+      ['/signup', 'حساب جديد', 'sec'],
       ['/parent/login', 'ولي الأمر'],
       ['/store', 'المتجر'],
     ];
@@ -102,8 +102,9 @@ function layout(opts) {
   const gold = s.color_gold || '#E9C46A';
   const nav = navFor(user)
     .map(function (item) {
-      const on = active === item[0] ? ' class="on"' : '';
-      return '<a href="' + item[0] + '"' + on + '>' + esc(item[1]) + '</a>';
+      const cls = [active === item[0] ? 'on' : '', item[2] || ''].filter(Boolean).join(' ');
+      const at = cls ? ' class="' + cls + '"' : '';
+      return '<a href="' + item[0] + '"' + at + '>' + esc(item[1]) + '</a>';
     })
     .join('');
   const logout = user ? '<a href="/logout">خروج</a>' : '';
