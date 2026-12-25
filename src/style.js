@@ -637,7 +637,8 @@ html[data-theme="light"] .about-portrait .scene-ground,html[data-theme="light"] 
 .band-art .band-visual{min-height:320px;padding:24px 0}
 .band-art .ba-books{width:82%;height:auto;aspect-ratio:1.25;min-height:0}
 .band-art .ba-paper{width:66%;height:auto;aspect-ratio:1;min-height:0}
-.band-art .band-copy{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:24px 20px;margin-top:14px}
+.band.band-art::after{display:none}
+.band-art .band-copy{position:static;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:24px 20px;margin-top:14px}
 .band-art .band-copy,.band-art .band-copy h2{color:var(--ink)}
 .band-art .band-copy .small{color:var(--mute)}
 .band-art .band-copy .eyebrow2{color:var(--gold)}
