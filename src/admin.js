@@ -757,10 +757,57 @@ async function settingsPage(req, res, next) {
     ${field('سطر إضافي', 'hero_note', { type: 'textarea', rows: 2, value: s.hero_note })}
     ${field('نبذة عني', 'about', { type: 'textarea', rows: 4, value: s.about })}
     <div>
-      <label class="f">صورتك في الصفحة الرئيسية</label>
+      <label class="f">البوستر الرسمي (صورة الصفحة الرئيسية والمشاركة على واتساب وفيسبوك)</label>
+      <input type="file" name="poster" accept="image/*">
+      <div class="small muted" style="margin-top:4px">${s.poster_file_id ? 'مرفوع · <a href="/file/' + s.poster_file_id + '" target="_blank">شوفه</a>' : 'مفيش بوستر مرفوع، بنستخدم البوستر الرسمي الجاهز.'} · لو رفعت بوستر جديد بيظهر في الهيرو وفي صورة المشاركة.</div>
+    </div>
+    ${field('شرائط الخدمات في الهيرو (سطر لكل شريط)', 'chips_items', { type: 'textarea', rows: 6, value: s.chips_items, hint: 'مثال: شرح مميز / بنك أسئلة شامل / امتحانات وتدريبات' })}
+    <div>
+      <label class="f">صورتك في الصفحة الرئيسية (تستخدم في البانرات)</label>
       <input type="file" name="hero" accept="image/*">
       ${s.hero_file_id ? '<div class="small muted" style="margin-top:4px">فيه صورة مرفوعة · <a href="/file/' + s.hero_file_id + '" target="_blank">شوفها</a></div>' : ''}
     </div>
+    <div>
+      <label class="f">صورة تانية (اختياري)</label>
+      <input type="file" name="hero2" accept="image/*">
+      <div class="small muted" style="margin-top:4px">لو رفعت صورة تانية أو تالتة، الصور بتتبدل لوحدها في الصفحة الرئيسية.</div>
+    </div>
+    <div>
+      <label class="f">صورة تالتة (اختياري)</label>
+      <input type="file" name="hero3" accept="image/*">
+    </div>
+    <div>
+      <label class="f">صورة بانر «كتب المايسترو»</label>
+      <input type="file" name="band1" accept="image/*">
+      ${s.band1_file_id ? '<div class="small muted" style="margin-top:4px">مرفوعة · <a href="/file/' + s.band1_file_id + '" target="_blank">شوفها</a></div>' : '<div class="small muted" style="margin-top:4px">لو سبتها فاضية، بنستخدم صورتك الأساسية بقص مختلف.</div>'}
+    </div>
+    <div>
+      <label class="f">صورة بانر «المراجعات»</label>
+      <input type="file" name="band3" accept="image/*">
+      <div class="small muted" style="margin-top:4px">${s.band3_file_id ? 'مرفوعة' : 'مفيش صورة مرفوعة، بنستخدم بوستر المراجعات الجاهز.'}</div>
+    </div>
+    <div>
+      <label class="f">صورة بانر «التاريخ المصري القديم»</label>
+      <input type="file" name="band4" accept="image/*">
+      <div class="small muted" style="margin-top:4px">${s.band4_file_id ? 'مرفوعة' : 'مفيش صورة مرفوعة، بنستخدم صورة الفرعون الجاهزة.'}</div>
+    </div>
+    <div>
+      <label class="f">صورة بانر «دراسات اجتماعية بالإنجليزي»</label>
+      <input type="file" name="band5" accept="image/*">
+      <div class="small muted" style="margin-top:4px">${s.band5_file_id ? 'مرفوعة' : 'مفيش صورة مرفوعة، بنستخدم بوستر Social Studies الجاهز.'}</div>
+    </div>
+    <div>
+      <label class="f">صورة بانر «المذكرات والمطويات»</label>
+      <input type="file" name="band2" accept="image/*">
+      ${s.band2_file_id ? '<div class="small muted" style="margin-top:4px">مرفوعة · <a href="/file/' + s.band2_file_id + '" target="_blank">شوفها</a></div>' : '<div class="small muted" style="margin-top:4px">لو سبتها فاضية، بنستخدم صورتك الأساسية بقص مختلف.</div>'}
+    </div>
+    <div class="row2">
+      ${field('سنين الخبرة', 'years_experience', { value: s.years_experience, dir: 'ltr' })}
+      ${field('عدد الامتحانات', 'exams_count', { value: s.exams_count, dir: 'ltr', hint: 'لو سبتها فاضية، بنحسبها من عدد الامتحانات المرفوعة.' })}
+    </div>
+    ${field('لينك قناتك على يوتيوب', 'youtube_url', { value: s.youtube_url, dir: 'ltr', hint: 'زرار «ابدأ حصة مجانية» بيفتح اللينك ده في تاب جديد.' })}
+    ${field('ليه تختار المنصة (سطر لكل ميزة: العنوان | الشرح)', 'why_items', { type: 'textarea', rows: 7, value: s.why_items, hint: 'لو سبتها فاضية، بنستخدم الستة الجاهزين.' })}
+    ${field('الأسئلة الشائعة (سطر لكل سؤال: السؤال | الجواب)', 'faq_items', { type: 'textarea', rows: 9, value: s.faq_items, hint: 'لو سبتها فاضية، بنستخدم الأسئلة الجاهزة.' })}
     <div>
       <label class="f">كود QR للتواصل</label>
       <input type="file" name="qr" accept="image/*">
@@ -796,8 +843,11 @@ async function settingsPage(req, res, next) {
 async function settingsSave(req, res, next) {
   try {
     const patch = {};
-    ['brand', 'brand_sub', 'hero_title', 'hero_sub', 'hero_note', 'about', 'phone', 'whatsapp', 'color_navy', 'color_gold', 'instapay', 'vodafone_cash', 'payment_notes'].forEach(function (k) {
+    ['brand', 'brand_sub', 'hero_title', 'hero_sub', 'hero_note', 'about', 'phone', 'whatsapp', 'color_navy', 'color_gold', 'instapay', 'vodafone_cash', 'payment_notes', 'youtube_url', 'years_experience', 'exams_count'].forEach(function (k) {
       if (req.body[k] != null) patch[k] = clean(req.body[k], 1200);
+    });
+    ['why_items', 'faq_items', 'chips_items'].forEach(function (k) {
+      if (req.body[k] != null) patch[k] = String(req.body[k]).replace(/\r/g, '').slice(0, 4000).trim();
     });
     let pathChanged = null;
     if (req.body.admin_path != null && String(req.body.admin_path).trim()) {
@@ -813,6 +863,14 @@ async function settingsSave(req, res, next) {
     if (files.logo && files.logo[0]) patch.logo_file_id = await saveFile(files.logo[0], true);
     if (files.hero && files.hero[0]) patch.hero_file_id = await saveFile(files.hero[0], true);
     if (files.qr && files.qr[0]) patch.qr_file_id = await saveFile(files.qr[0], true);
+    if (files.hero2 && files.hero2[0]) patch.hero2_file_id = await saveFile(files.hero2[0], true);
+    if (files.hero3 && files.hero3[0]) patch.hero3_file_id = await saveFile(files.hero3[0], true);
+    if (files.poster && files.poster[0]) patch.poster_file_id = await saveFile(files.poster[0], true);
+    if (files.band1 && files.band1[0]) patch.band1_file_id = await saveFile(files.band1[0], true);
+    if (files.band2 && files.band2[0]) patch.band2_file_id = await saveFile(files.band2[0], true);
+    if (files.band3 && files.band3[0]) patch.band3_file_id = await saveFile(files.band3[0], true);
+    if (files.band4 && files.band4[0]) patch.band4_file_id = await saveFile(files.band4[0], true);
+    if (files.band5 && files.band5[0]) patch.band5_file_id = await saveFile(files.band5[0], true);
     await db.setSettings(patch);
     if (pathChanged) {
       const ui2 = require('./ui');

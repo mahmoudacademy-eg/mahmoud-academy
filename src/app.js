@@ -1,4 +1,6 @@
 const express = require('express');
+const fs = require('fs');
+const path = require('path');
 const multer = require('multer');
 const db = require('./db');
 const auth = require('./auth');
@@ -137,7 +139,7 @@ adminRouter.get('/settings', ownerOnly, admin.settingsPage);
 adminRouter.post(
   '/settings',
   ownerOnly,
-  upload.fields([{ name: 'logo', maxCount: 1 }, { name: 'hero', maxCount: 1 }, { name: 'qr', maxCount: 1 }]),
+  upload.fields([{ name: 'logo', maxCount: 1 }, { name: 'poster', maxCount: 1 }, { name: 'hero', maxCount: 1 }, { name: 'hero2', maxCount: 1 }, { name: 'hero3', maxCount: 1 }, { name: 'qr', maxCount: 1 }, { name: 'band1', maxCount: 1 }, { name: 'band2', maxCount: 1 }, { name: 'band3', maxCount: 1 }, { name: 'band4', maxCount: 1 }, { name: 'band5', maxCount: 1 }]),
   admin.settingsSave
 );
 
@@ -215,6 +217,39 @@ app.get('/store/download/:id', auth.requireLogin(), store.download);
 app.get('/store/:id', store.productPage);
 app.post('/store/:id/order', auth.requireLogin(), store.placeOrder);
 app.get('/file/:id', pages.fileRoute);
+/* brand assets: poster, social image, icons */
+const ASSETS = path.join(__dirname, '..', 'assets');
+const ASSET_MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
+app.get('/assets/:name', function (req, res) {
+  const name = String(req.params.name || '').replace(/[^a-zA-Z0-9._-]/g, '');
+  if (!name) return res.status(404).end();
+  const file = path.join(ASSETS, name);
+  fs.readFile(file, function (err, buf) {
+    if (err) return res.status(404).type('text/plain').send('Not found');
+    res.type(ASSET_MIME[path.extname(name).toLowerCase()] || 'application/octet-stream');
+    res.setHeader('Cache-Control', 'public, max-age=604800');
+    res.send(buf);
+  });
+});
+app.get('/favicon.ico', function (req, res) { res.redirect(301, '/assets/favicon-32.png'); });
+app.get('/manifest.webmanifest', function (req, res) {
+  res.type('application/manifest+json');
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.send(JSON.stringify({
+    name: 'MAHMOUD ACADEMY',
+    short_name: 'MAHMOUD',
+    description: 'منصة المايسترو محمود حمدي للتاريخ والجغرافيا والدراسات الاجتماعية',
+    start_url: '/',
+    display: 'standalone',
+    background_color: '#0F1F4A',
+    theme_color: '#0F1F4A',
+    icons: [
+      { src: '/assets/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: '/assets/icon-512.png', sizes: '512x512', type: 'image/png' }
+    ]
+  }));
+});
+
 
 /* 404 */
 app.use(function (req, res) {

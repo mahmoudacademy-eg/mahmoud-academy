@@ -133,7 +133,9 @@ async function home(req, res, next) {
       select (select count(*)::int from lessons) as lessons,
              (select count(*)::int from units) as units,
              (select count(*)::int from packages where active = true) as packages,
-             (select count(*)::int from questions) as questions`);
+             (select count(*)::int from questions) as questions,
+             (select count(*)::int from users where role = 'student') as students,
+             (select count(distinct lesson_id)::int from questions) as exams`);
 
     const shop = await db.all('select id, title, price, kind, cover_file_id, stock from products where active = true order by sort, id limit 4');
 
@@ -174,42 +176,137 @@ async function home(req, res, next) {
       })
       .join('');
 
-    const faq = [
-      ['المنصة دي بتعمل إيه؟', 'بتجمع دروس التاريخ والدراسات الاجتماعية مرتبة بالوحدات: ملخص لكل درس، ومطوية مراجعة PDF، وامتحان قصير بتصحيح فوري ودرجة، وولي الأمر يتابع تقدم ابنه من بوابته.'],
-      ['أعمل حساب إزاي؟', 'اضغط «إنشاء حساب جديد»، واكتب اسمك ورقم تليفونك ورقم ولي الأمر واختار صفك. بعد كده الاشتراك أو كود الدرس هو اللي بيفتح الدروس.'],
-      ['الاشتراك بيشتغل إزاي؟', 'فيه طريقتين: باقة الترم بتفتح كل دروسها لمدة محددة، أو كود لدرس واحد بتكتبه في صفحة الدرس.'],
-      ['ولي الأمر يتابع إزاي؟', 'من بوابة ولي الأمر، بيدخل برقم تليفونه وكلمة سر بيعملها أول مرة، ويشوف الدروس والحضور والواجب ودرجات ابنه.'],
-      ['الدفع إزاي؟', 'ولي الأمر بيطلب الباقة من بوابته، ويحوّل على إنستاباي أو فودافون كاش، والمستر بيفعّلها له.'],
-    ]
-      .map((f) => '<article class="qa"><h3>' + esc(f[0]) + '</h3><p>' + esc(f[1]) + '</p></article>')
+    const whyDefaults = [
+      ['شرح مبسط', 'التاريخ والجغرافيا بشرح سهل وقريب من عقل الطالب، من غير حفظ أعمى.'],
+      ['مراجعات ومطويات PDF', 'مطوية مراجعة لكل درس، تحملها أو تطبعها وتذاكر منها.'],
+      ['امتحانات وتصحيح فوري', 'امتحان قصير بعد كل درس، والدرجة تظهر على طول من غير ما تستنى.'],
+      ['متابعة ولي الأمر', 'ولي الأمر بيدخل بوابته ويشوف الحضور والواجب والدرجات أول بأول.'],
+      ['دعم فني على مدار الساعة', 'أي مشكلة في الحساب أو الدفع، كلمني على واتساب في أي وقت.'],
+      ['خبرة تتجاوز ١٦ عامًا في التعليم', 'تدريس التاريخ والجغرافيا والدراسات الاجتماعية للمرحلة الإعدادية والثانوية.'],
+    ];
+    const faqDefaults = [
+      ['أشترك إزاي؟', 'سجّل حساب جديد، وبعدها اختار الباقة من الصفحة الرئيسية واطلبها، وولي الأمر بيحوّل على إنستاباي أو فودافون كاش، وأنا بفعّلها.'],
+      ['أكواد الدروس بتشتغل إزاي؟', 'لو مش عايز باقة، بتاخد كود للدرس الواحد، بتكتبه في صفحة «كود درس»، والدرس بيفتح على طول ويفضل مفتوح في حسابك.'],
+      ['الباقة مدتها قد إيه؟', 'كل باقة مكتوب جنبها عدد الأيام، ودروس الباقة بتفضل مفتوحة طول المدة، وتقدر تجدد بعدها.'],
+      ['الدروس بتفضل متاحة بعد الباقة؟', 'اللي فتحته بكود بيفضل معاك، ودروس الباقة بتفتح لك طول المدة اللي دفعتها.'],
+      ['الكتب والمذكرات بتوصل إزاي؟', 'المذكرة الرقمية بتفتح في حسابك بعد ما أأكد الدفع، والنسخة المطبوعة بتستلمها في الحصة.'],
+      ['نسيت كلمة السر أعمل إيه؟', 'من صفحة «نسيت كلمة السر» بتطلب كود مني، وأنا ببعته لك، بتكتبه وتعمل كلمة سر جديدة.'],
+      ['ولي الأمر بيدخل إزاي؟', 'بيدخل بوابة ولي الأمر برقم تليفونه، ويعمل كلمة سر أول مرة، ويشوف دروس ابنه وحضوره وواجبه ودرجاته.'],
+    ];
+    function pairs(raw, fallback) {
+      const list = String(raw || '')
+        .split('\n')
+        .map(function (l) { return l.trim(); })
+        .filter(Boolean)
+        .map(function (l) {
+          const i = l.indexOf('|');
+          return i < 0 ? [l, ''] : [l.slice(0, i).trim(), l.slice(i + 1).trim()];
+        });
+      return list.length >= 2 ? list : fallback;
+    }
+    const why = pairs(s.why_items, whyDefaults);
+    const faqs = pairs(s.faq_items, faqDefaults);
+
+    const ICONS = [
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M8 7.5h7M8 11h5"/></svg>',
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14h6M9 17h4"/></svg>',
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a2 2 0 0 1 2 2v14l-5-3-5 3V6a2 2 0 0 1 2-2z"/><path d="M9.5 9.5l1.8 1.8 3.4-3.4"/></svg>',
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M17 9.5a2.6 2.6 0 1 0 0-5.2"/><path d="M17.5 14.6c2 .5 3.4 2.3 3.4 4.4"/></svg>',
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13v-1a8 8 0 0 1 16 0v1"/><path d="M4 13h2.5a1 1 0 0 1 1 1v3.5a1 1 0 0 1-1 1H5.5A1.5 1.5 0 0 1 4 17z"/><path d="M20 13h-2.5a1 1 0 0 0-1 1v3.5a1 1 0 0 0 1 1h1A1.5 1.5 0 0 0 20 17z"/><path d="M18 18.5v.5a2 2 0 0 1-2 2h-3"/></svg>',
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.5 7 21l5-2.5L17 21l-1.5-7.5"/></svg>',
+    ];
+
+    const heroImgs = [s.hero_file_id, s.hero2_file_id, s.hero3_file_id]
+      .filter(Boolean)
+      .map(function (id) { return '/file/' + id; });
+    const heroSlots = heroImgs.length >= 2 ? [0, 1, 2].map(function (i) { return heroImgs[i % heroImgs.length]; }) : [];
+    const yt = s.youtube_url || 'https://www.youtube.com/@Mahmoudhamdypro';
+    const rawNum = digits(s.whatsapp || s.phone || '');
+    const localNum = rawNum.replace(/^20/, '').replace(/^0/, '');
+    const waLink = 'https://wa.me/20' + localNum;
+    const telLink = '+20' + localNum;
+
+    const years = Number(s.years_experience) || 16;
+    const examsN = Number(s.exams_count) || totals.exams || 0;
+    const stats = [
+      { n: totals.students, label: 'طالب مسجل' },
+      { n: totals.lessons, label: 'درس' },
+      { n: totals.units, label: 'وحدة' },
+      { n: examsN, label: 'امتحان' },
+      { n: years, label: 'سنة خبرة' },
+    ];
+    const statCards = stats
+      .map(function (st) {
+        return '<div class="stat"><b class="num" data-to="' + Number(st.n) + '">٠</b><span>' + esc(st.label) + '</span></div>';
+      })
       .join('');
 
+    const whyCards = why
+      .map(function (w, i) {
+        return '<article class="why"><span class="wi">' + ICONS[i % ICONS.length] + '</span><div><b>' + esc(w[0]) + '</b>' + (w[1] ? '<p class="small muted">' + esc(w[1]) + '</p>' : '') + '</div></article>';
+      })
+      .join('');
+
+    const accItems = faqs
+      .map(function (f) {
+        return '<details class="qa"><summary><span>' + esc(f[0]) + '</span><svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="qa-body"><p>' + esc(f[1]) + '</p></div></details>';
+      })
+      .join('');
+
+    const poster = s.poster_file_id ? '/file/' + s.poster_file_id : '/assets/poster.jpg';
+    const chips = String(s.chips_items || '')
+      .split('\n')
+      .map(function (c) { return c.trim(); })
+      .filter(Boolean)
+      .slice(0, 6);
+    const chipsHtml = chips.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('');
+    function bandSrc(id, fallback) { return id ? '/file/' + id : fallback; }
+    const band1 = bandSrc(s.band1_file_id, heroImgs[0] || poster);
+    const band2 = bandSrc(s.band2_file_id, heroImgs[0] || poster);
+    const band3 = bandSrc(s.band3_file_id, '/assets/band-reviews.jpg');
+    const band4 = bandSrc(s.band4_file_id, '/assets/band-pharaoh.jpg');
+    const band5 = bandSrc(s.band5_file_id, '/assets/band-english.jpg');
+    const band1Crop = s.band1_file_id ? '' : ' crop-a';
+    const band2Crop = s.band2_file_id ? '' : ' crop-b';
+
     const body = `
-<section class="hero${heroImg ? '' : ' no-media'}">
-  ${heroImg ? `<div class="hero-media">
-    <span class="glow" aria-hidden="true"></span>
-    <div class="frame">
-      <figure class="portrait">
-        ${heroImg ? '<img src="' + esc(heroImg) + '" alt="' + esc(s.hero_title) + '" width="720" height="900" decoding="async">' : ''}
-        <span class="sheen" aria-hidden="true"></span>
-      </figure>
-    </div>
-  </div>` : ''}
+<section class="hero hero-poster">
+  <div class="poster-wrap">
+    <img class="poster" src="${esc(poster)}" alt="بوستر المايسترو محمود حمدي — التاريخ والجغرافيا والدراسات الاجتماعية" width="853" height="1280" fetchpriority="high" decoding="async">
+  </div>
   <div class="hero-copy">
-    <p class="eyebrow">منصة تعليمية · تاريخ ودراسات اجتماعية</p>
+    <p class="eyebrow">منصة تعليمية · تاريخ وجغرافيا ودراسات اجتماعية</p>
     <h1>${esc(s.hero_title)}</h1>
     <p class="hero-sub">${esc(s.hero_sub)}</p>
     <p class="hero-note muted">${esc(s.hero_note)}</p>
+    <div class="chips">${chipsHtml}</div>
     <div class="cta">
-      <a class="btn" href="/signup">إنشاء حساب جديد</a>
-      <a class="btn ghost" href="/login">دخول الطالب</a>
+      <a class="btn free" href="${esc(yt)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg> ابدأ حصة مجانية</a>
+      <a class="btn ghost" href="/signup">إنشاء حساب جديد</a>
     </div>
-    <div class="hero-badges">
-      <span>${ui.ar(totals.lessons)} درس</span>
-      <span>${ui.ar(totals.units)} وحدة</span>
-      <span>${ui.ar(totals.questions)} سؤال</span>
-      <span>متابعة ولي الأمر</span>
-    </div>
+    <p class="small" style="margin-top:2px"><a href="/login">دخول الطالب</a> · <a href="/parent/login">بوابة ولي الأمر</a></p>
+  </div>
+</section>
+
+<section class="sec-block rv" id="numbers">
+  <p class="eyebrow2">أرقام</p>
+  <div class="sec-head"><h2>المنصة في أرقام</h2><span class="muted small">بتتحدث لوحدها</span></div>
+  <div class="stats">${statCards}</div>
+</section>
+
+<section class="sec-block rv" id="why">
+  <p class="eyebrow2">ليه أنا</p>
+  <div class="sec-head"><h2>ليه تختار منصة مستر محمود حمدي</h2></div>
+  <div class="why-grid">${whyCards}</div>
+</section>
+
+<section class="band band-tall rv" id="reviews">
+  <img src="${esc(band3)}" alt="مراجعات مستر محمود حمدي" loading="lazy" decoding="async">
+  <div class="band-copy">
+    <p class="eyebrow2">مراجعات</p>
+    <h2>مراجعات شاملة وأسئلة متوقعة</h2>
+    <p class="small">مراجعة مركزة قبل الامتحان: ملخص، أسئلة متوقعة، وشرح مبسط ومركز لكل وحدة.</p>
+    <a class="btn" href="/store">اطلب المراجعة</a>
   </div>
 </section>
 
@@ -225,6 +322,16 @@ async function home(req, res, next) {
   <div class="sec-head"><h2>الوحدات والدروس</h2><span class="muted small">${ui.ar(totals.lessons)} درس جاهز</span></div>
   ${unitCards || '<div class="card"><p class="muted">الدروس بتتضاف قريب.</p></div>'}
 </section>
+
+${band1 ? `<section class="band rv" id="books">
+  <img class="${band1Crop.trim()}" src="${esc(band1)}" alt="كتب المايسترو محمود حمدي" loading="lazy">
+  <div class="band-copy">
+    <p class="eyebrow2">كتب المايسترو</p>
+    <h2>الحق اشتري كتب المايسترو محمود حمدي</h2>
+    <p class="small">مذكرات وملازم جاهزة، نسخة PDF تفتح في حسابك على طول أو نسخة مطبوعة تستلمها في الحصة.</p>
+    <a class="btn" href="/store">شوف الكتب والمذكرات</a>
+  </div>
+</section>` : ''}
 
 ${shop.length ? `<section class="sec-block rv" id="store">
   <p class="eyebrow2">المتجر</p>
@@ -243,6 +350,16 @@ ${shop.length ? `<section class="sec-block rv" id="store">
     .join('')}</div>
 </section>` : ''}
 
+${band2 ? `<section class="band rv" id="notes">
+  <img class="${band2Crop.trim()}" src="${esc(band2)}" alt="مذكرات ومطويات المراجعة" loading="lazy">
+  <div class="band-copy">
+    <p class="eyebrow2">مذكرات ومطويات</p>
+    <h2>المذكرات والمطويات جاهزة قبل الامتحان</h2>
+    <p class="small">مطوية مراجعة لكل درس، ملخص في صفحة واحدة، وأسئلة الوزارة محلولة.</p>
+    <a class="btn ghost" href="/store">اطلب المذكرة</a>
+  </div>
+</section>` : ''}
+
 <section class="sec-block rv">
   <p class="eyebrow2">الطريقة</p>
   <h2>المنصة بتشتغل إزاي</h2>
@@ -251,6 +368,16 @@ ${shop.length ? `<section class="sec-block rv" id="store">
     <li><span class="n">٢</span><b>افتح الدرس</b><p class="muted">بباقة الترم أو بكود الدرس، وتشوف الفيديو والملخص والمطوية.</p></li>
     <li><span class="n">٣</span><b>حل الامتحان</b><p class="muted">٣ أسئلة بتصحيح فوري ودرجة، وولي الأمر بيشوف النتيجة.</p></li>
   </ol>
+</section>
+
+<section class="band band-tall rv" id="ancient">
+  <img src="${esc(band4)}" alt="التاريخ المصري القديم" loading="lazy" decoding="async">
+  <div class="band-copy">
+    <p class="eyebrow2">التاريخ المصري القديم</p>
+    <h2>مصر القديمة بتحكيها كأنك عايش فيها</h2>
+    <p class="small">من الأسرات لبناء الأهرامات، بدروس مصورة وملخصات تخلي الطالب يفهم مش يحفظ.</p>
+    <a class="btn ghost" href="#lessons">شوف دروس التاريخ</a>
+  </div>
 </section>
 
 <section class="sec-block rv">
@@ -265,20 +392,40 @@ ${shop.length ? `<section class="sec-block rv" id="store">
   </div>
 </section>
 
-<section class="sec-block rv">
+<section class="band band-tall rv" id="english">
+  <img src="${esc(band5)}" alt="Social Studies in English" loading="lazy" decoding="async">
+  <div class="band-copy">
+    <p class="eyebrow2">Social Studies in English</p>
+    <h2>دراسات اجتماعية بالإنجليزي</h2>
+    <p class="small">History, Geography, Civics and Global Perspectives بشرح إنجليزي مبسط للطلبة اللي بيدرسوا لغات.</p>
+    <a class="btn ghost" href="#packages">اعرف الباقات</a>
+  </div>
+</section>
+
+<section class="sec-block rv" id="faq">
   <p class="eyebrow2">أسئلة</p>
-  <h2>أسئلة شائعة</h2>
-  ${faq}
+  <div class="sec-head"><h2>أسئلة شائعة</h2><span class="muted small">اضغط على السؤال</span></div>
+  <div class="acc">${accItems}</div>
 </section>
 
 <section class="sec-block rv" id="contact">
   <p class="eyebrow2">تواصل</p>
   <h2>تواصل معايا</h2>
+  <div class="support">
+    <div>
+      <b>دعم فني على مدار الساعة</b>
+      <p class="small muted">أي مشكلة في الحساب أو الدفع، كلمني على واتساب في أي وقت.</p>
+    </div>
+    <div class="support-actions">
+      <a class="btn" href="${esc(waLink)}" target="_blank" rel="noopener">واتساب</a>
+      <a class="btn ghost" href="tel:${esc(telLink)}">اتصال</a>
+    </div>
+  </div>
   <div class="card inline">
     ${qr}
     <div>
       <b>للحجز والاستفسار</b>
-      <div dir="ltr" style="font-size:20px;color:var(--gold)"><a href="tel:+20${esc(digits(s.phone).replace(/^0/, ''))}">${esc(s.phone)}</a></div>
+      <div dir="ltr" style="font-size:20px;color:var(--gold)"><a href="tel:${esc(telLink)}">${esc(s.phone)}</a></div>
       <div class="small muted">امسح الكود أو اضغط الرقم للتواصل مباشرة</div>
     </div>
   </div>
@@ -296,7 +443,28 @@ ${shop.length ? `<section class="sec-block rv" id="store">
 })();
 </script>`;
 
-    res.send(layout({ title: 'الرئيسية', user: req.user, active: '/', body: body + parallax, s, query: req.query }));
+    const homejs = `<script>
+(function(){var els=document.querySelectorAll('.num[data-to]');if(!els.length)return;
+ var ar='٠١٢٣٤٥٦٧٨٩';
+ function fmt(n){return String(n).split('').map(function(d){return ar[+d];}).join('');}
+ var rm=window.matchMedia('(prefers-reduced-motion: reduce)');
+ function set(el,v){el.textContent=fmt(v);}
+ function run(el){var to=parseInt(el.getAttribute('data-to'),10)||0;
+  if(rm.matches||to<=0){set(el,to);return;}
+  var dur=1100,t0=null;
+  function step(ts){if(!t0)t0=ts;var p=Math.min(1,(ts-t0)/dur);var e=1-Math.pow(1-p,3);set(el,Math.round(to*e));if(p<1)requestAnimationFrame(step);}
+  requestAnimationFrame(step);}
+ if(!('IntersectionObserver' in window)){for(var i=0;i<els.length;i++)set(els[i],parseInt(els[i].getAttribute('data-to'),10)||0);return;}
+ var io=new IntersectionObserver(function(en){en.forEach(function(x){if(x.isIntersecting){run(x.target);io.unobserve(x.target);}})},{threshold:.4});
+ for(var j=0;j<els.length;j++)io.observe(els[j]);
+})();
+(function(){var items=document.querySelectorAll('.acc details');if(!items.length)return;
+ function closeOthers(cur){for(var i=0;i<items.length;i++){if(items[i]!==cur&&items[i].open)items[i].open=false;}}
+ for(var i=0;i<items.length;i++){(function(el){el.addEventListener('toggle',function(){if(el.open)closeOthers(el);});})(items[i]);}
+})();
+</script>`;
+
+    res.send(layout({ title: 'الرئيسية', user: req.user, active: '/', body: body + parallax + homejs, s, query: req.query }));
   } catch (e) {
     next(e);
   }

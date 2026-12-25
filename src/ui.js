@@ -108,15 +108,39 @@ function layout(opts) {
     })
     .join('');
   const logout = user ? '<a href="/logout">خروج</a>' : '';
-  const logo = s.logo_file_id
-    ? '<img src="/file/' + esc(s.logo_file_id) + '" alt="' + esc(s.brand) + '">'
-    : '';
+  const logoSrc = s.logo_file_id ? '/file/' + esc(s.logo_file_id) : '/assets/logo-crest.png';
+  const logo = '<img src="' + logoSrc + '" alt="' + esc(s.brand) + '" width="40" height="40">';
+  const base = process.env.PUBLIC_BASE_URL || 'https://mahmoud-academy.onrender.com';
+  const shareTitle = (opts.title && opts.title !== 'الرئيسية' ? opts.title + ' · ' : (s.hero_title ? s.hero_title + ' · ' : '')) + (s.brand || 'MAHMOUD ACADEMY');
+  const shareDesc = s.hero_sub || s.about || 'منصة المايسترو محمود حمدي للتاريخ والجغرافيا والدراسات الاجتماعية';
+  const shareImg = s.poster_file_id ? base + '/file/' + s.poster_file_id : base + '/assets/og.jpg';
+  const footDigits = String(s.whatsapp || s.phone || '').replace(/\D/g, '');
+  const footLocal = footDigits.replace(/^20/, '').replace(/^0/, '');
+  const footWa = footLocal ? 'https://wa.me/20' + footLocal : '';
+  const footTel = footLocal ? '+20' + footLocal : '';
   const html =
     '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<title>' + esc(opts.title || '') + ' · ' + esc(s.brand || 'MAHMOUD ACADEMY') + '</title>' +
     '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
     '<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">' +
+    '<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">' +
+    '<link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png">' +
+    '<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">' +
+    '<link rel="manifest" href="/manifest.webmanifest">' +
+    '<meta name="theme-color" content="' + esc(navy) + '">' +
+    '<meta name="description" content="' + esc(shareDesc) + '">' +
+    '<meta property="og:type" content="website">' +
+    '<meta property="og:site_name" content="' + esc(s.brand || 'MAHMOUD ACADEMY') + '">' +
+    '<meta property="og:title" content="' + esc(shareTitle) + '">' +
+    '<meta property="og:description" content="' + esc(shareDesc) + '">' +
+    '<meta property="og:image" content="' + esc(shareImg) + '">' +
+    '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' +
+    '<meta property="og:url" content="' + esc(base) + '">' +
+    '<meta name="twitter:card" content="summary_large_image">' +
+    '<meta name="twitter:image" content="' + esc(shareImg) + '">' +
+    '<meta name="twitter:title" content="' + esc(shareTitle) + '">' +
+    '<meta name="twitter:description" content="' + esc(shareDesc) + '">' +
     '<link rel="stylesheet" href="/style.css?v=' + CSS_VERSION + '">' +
     '<script>try{var t=localStorage.getItem("ma-theme");if(t==="light")document.documentElement.setAttribute("data-theme","light");}catch(e){}</script>' +
     '<style>:root{--navy:' + esc(navy) + ';--gold:' + esc(gold) + '}</style>' +
@@ -127,10 +151,14 @@ function layout(opts) {
     '</div></header>' +
     '<main class="wrap">' + flashFrom(opts.query) + (opts.body || '') + '</main>' +
     '<footer>' +
-    (s.logo_file_id ? '<img src="/file/' + esc(s.logo_file_id) + '" alt="">' : '') +
+    '<img src="' + logoSrc + '" alt="" width="56" height="56">' +
     '<div>' + esc(s.brand || 'MAHMOUD ACADEMY') + ' · ' + esc(s.brand_sub || '') + '</div>' +
     '<div dir="ltr">' + esc(s.phone || '') + '</div>' +
-    '<div class="small" style="margin-top:6px"><a href="/parent/login">بوابة ولي الأمر</a></div>' +
+    '<div class="foot-support"><b>دعم فني على مدار الساعة</b><div class="foot-links">' +
+    (footWa ? '<a class="wa" href="' + footWa + '" target="_blank" rel="noopener">واتساب</a>' : '') +
+    (footTel ? '<a href="tel:' + footTel + '">اتصال</a>' : '') +
+    '<a href="' + esc(s.youtube_url || 'https://www.youtube.com/@Mahmoudhamdypro') + '" target="_blank" rel="noopener">يوتيوب</a></div></div>' +
+    '<div class="small" style="margin-top:10px"><a href="/parent/login">بوابة ولي الأمر</a></div>' +
     '</footer>' +
     '<script>(function(){var els=document.querySelectorAll(".rv");if(!els.length)return;if(!("IntersectionObserver" in window)){for(var i=0;i<els.length;i++)els[i].classList.add("in");return;}var io=new IntersectionObserver(function(en){en.forEach(function(x){if(x.isIntersecting){x.target.classList.add("in");io.unobserve(x.target);}})},{rootMargin:"0px 0px -6% 0px",threshold:.06});for(var j=0;j<els.length;j++){var sib=els[j].parentNode?els[j].parentNode.querySelectorAll(".rv"):[];var idx=Array.prototype.indexOf.call(sib,els[j]);els[j].style.transitionDelay=Math.min(idx,3)*70+"ms";io.observe(els[j]);}})();</script>' +
     '<script>(function(){var a=document.querySelector("nav.top a.on");if(a&&a.scrollIntoView)try{a.scrollIntoView({block:"nearest",inline:"center"})}catch(e){}})();</script>' +
