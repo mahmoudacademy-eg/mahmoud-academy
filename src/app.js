@@ -11,6 +11,7 @@ const p3 = require('./phase3');
 const store = require('./store');
 const lib = require('./lib');
 const css = require('./style');
+const assets = require('./assets');
 
 const app = express();
 app.disable('x-powered-by');
@@ -19,6 +20,31 @@ app.set('trust proxy', 1);
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 4 * 1024 * 1024 } });
 
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
+
+/* Fresh HTML, content-hashed asset URLs. A changed image always gets a new URL,
+   and the page itself is revalidated instead of served from a stale cache. */
+app.use(function (req, res, next) {
+  res.setHeader('Cache-Control', 'no-store');
+  const send = res.send.bind(res);
+  const end = res.end.bind(res);
+  function fix(text) {
+    if (typeof text !== 'string' || text.indexOf('/assets/') === -1) return text;
+    const ct = String(res.getHeader('Content-Type') || '');
+    if (ct && !/text\/html|text\/css|application\/json|application\/manifest/.test(ct)) return text;
+    return assets.rewrite(text);
+  }
+  res.send = function (body) { return send(fix(body)); };
+  res.end = function (chunk, enc, cb) {
+    if (typeof chunk === 'function') return end(chunk);
+    if (typeof chunk === 'string') chunk = fix(chunk);
+    else if (Buffer.isBuffer(chunk)) {
+      const ct = String(res.getHeader('Content-Type') || '');
+      if (/text\/html|text\/css/.test(ct)) chunk = Buffer.from(assets.rewrite(chunk.toString('utf8')), 'utf8');
+    }
+    return end(chunk, enc, cb);
+  };
+  next();
+});
 
 app.use(async function (req, res, next) {
   try {
@@ -230,7 +256,8 @@ app.get('/assets/:name', function (req, res) {
   const file = path.join(ASSETS, name);
   const mime = ASSET_MIME[path.extname(name).toLowerCase()] || 'application/octet-stream';
   // sendFile gives Range/Accept-Ranges support, which video and PDF playback need.
-  res.sendFile(file, { headers: { 'Content-Type': mime, 'Cache-Control': 'public, max-age=604800' } }, function (err) {
+  const cache = req.query && req.query.v ? 'public, max-age=31536000, immutable' : 'public, max-age=300, must-revalidate';
+  res.sendFile(file, { headers: { 'Content-Type': mime, 'Cache-Control': cache } }, function (err) {
     if (err && !res.headersSent) res.status(404).type('text/plain').send('Not found');
   });
 });
