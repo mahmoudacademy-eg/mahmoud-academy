@@ -106,8 +106,8 @@ async function home(req, res, next) {
     const heroImg = s.hero_file_id ? '/file/' + s.hero_file_id : '';
     const qr = s.qr_file_id ? '<img src="/file/' + s.qr_file_id + '" alt="كود QR" width="120" height="120" style="border-radius:12px">' : '';
 
-    const packages = await db.all(`
-      select p.id, p.name, p.price, p.days,
+    const packagesRaw = await db.all(`
+      select p.id, p.name, p.price, p.days, p.tier, p.includes_booklets,
              count(pl.lesson_id)::int as lesson_count,
              array_agg(l.title order by l.sort) filter (where l.title is not null) as lesson_titles
         from packages p
@@ -117,6 +117,20 @@ async function home(req, res, next) {
        group by p.id
        order by p.price asc, p.id asc
        limit 6`);
+    // show each silver package next to its gold sibling
+    const packages = (function (list) {
+      const used = {};
+      const out = [];
+      list.forEach(function (p) {
+        if (used[p.id]) return;
+        if (String(p.tier || '') === 'gold') return;
+        out.push(p); used[p.id] = 1;
+        const g = list.find(function (x) { return !used[x.id] && String(x.tier || '') === 'gold' && x.name === 'باقة ذهبية — ' + p.name; });
+        if (g) { out.push(g); used[g.id] = 1; }
+      });
+      list.forEach(function (p) { if (!used[p.id]) { out.push(p); used[p.id] = 1; } });
+      return out;
+    })(packagesRaw);
 
     const units = await db.all(`
       select u.id, u.title, count(l.id)::int as n
@@ -146,11 +160,18 @@ async function home(req, res, next) {
       .map(function (p) {
         const titles = (p.lesson_titles || []).slice(0, 4);
         const more = (p.lesson_titles || []).length - titles.length;
-        return `<article class="pkg">
+        const gold = String(p.tier || '') === 'gold';
+        const base = ['الشرح كامل', 'حل الواجبات', 'الامتحانات والتصحيح الفوري', 'جدول المذاكرة', 'حساب ولي الأمر'];
+        const perks = gold
+          ? base.concat(['مذكرات الصف كلها مجانًا'], p.includes_booklets === false ? [] : ['متابعة شخصية على واتساب مع المستر'])
+          : base;
+        return `<article class="pkg${gold ? ' gold' : ''}">
+          ${gold ? '<span class="pkg-badge">أفضل قيمة</span>' : ''}
           <div class="pkg-top"><h3>${esc(p.name)}</h3><div class="price"><b>${ui.ar(p.price)}</b><span>جنيه</span></div></div>
           <div class="pkg-meta">${ui.ar(p.days)} يوم · ${ui.ar(p.lesson_count)} درس</div>
+          <ul class="pkg-list pkg-perks">${perks.map((t) => '<li>' + esc(t) + '</li>').join('')}</ul>
           <ul class="pkg-list">${titles.map((t) => '<li>' + esc(t) + '</li>').join('')}${more > 0 ? '<li class="muted">و ' + ui.ar(more) + ' درس كمان</li>' : ''}</ul>
-          <a class="btn block" href="${ctaHref}">اطلب الباقة</a>
+          <a class="btn block${gold ? ' goldbtn' : ''}" href="${ctaHref}">اطلب الباقة</a>
         </article>`;
       })
       .join('');
@@ -812,10 +833,44 @@ ${await require('./phase2').studentExtrasHtml(req.user.id)}`;
 
 
 
+async function goldTier(studentId) {
+  const r = await db.one(
+    `select p.id from package_requests pr join packages p on p.id = pr.package_id
+      where pr.student_id = $1 and pr.status = 'approved' and p.tier = 'gold'
+      order by pr.id desc limit 1`,
+    [studentId]
+  );
+  return !!r;
+}
+
+async function bookletFile(req, res, next) {
+  try {
+    const id = Number(req.params.id);
+    const p = await db.one('select * from products where id = $1 and active = true', [id]);
+    if (!p || !p.file_id) return res.status(404).send('الملف مش موجود');
+    const gold = await goldTier(req.user.id);
+    if (!gold) return res.redirect('/store/' + id);
+    const f = await db.one('select * from files where id = $1', [p.file_id]);
+    if (!f) return res.status(404).send('الملف مش موجود');
+    let buf = Buffer.from(f.data_b64, 'base64');
+    if (/pdf/i.test(String(f.mime || ''))) {
+      try { buf = await require('./watermark').watermark(buf, req.user.name || '', req.user.phone || ''); } catch (e) { console.error('watermark failed', e && e.message); }
+    }
+    res.setHeader('Content-Type', f.mime || 'application/octet-stream');
+    res.setHeader('Content-Length', buf.length);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Content-Disposition', 'attachment; filename="' + encodeURIComponent(f.name || 'booklet.pdf') + '"');
+    res.end(buf);
+  } catch (e) {
+    next(e);
+  }
+}
+
 async function bookletsPage(req, res, next) {
   try {
     const s = await db.getSettings();
     const grade = String(req.user.grade || '');
+    const gold = await goldTier(req.user.id);
     const items = await db.all(
       `select p.*,
         (select o.id from orders o
@@ -832,7 +887,7 @@ async function bookletsPage(req, res, next) {
         const cover = p.cover_file_id
           ? '<img src="/file/' + esc(p.cover_file_id) + '" alt="" loading="lazy" decoding="async" width="300" height="380">'
           : '<div class="bk-ph" aria-hidden="true">' + esc(p.title.slice(0, 2)) + '</div>';
-        const owned = !!p.order_id;
+        const owned = !!p.order_id || (gold && (p.grade === grade || p.grade === ''));
         return (
           '<article class="bk">' +
           '<div class="bk-cover">' + cover + '</div>' +
@@ -840,7 +895,7 @@ async function bookletsPage(req, res, next) {
           '<p class="small muted">' + esc(String(p.description || '').slice(0, 110)) + '</p>' +
           '<div class="bk-foot">' +
           (owned
-            ? '<a class="btn sm" href="/store/download/' + p.order_id + '">تحميل</a><span class="pill ok">معاك</span>'
+            ? '<a class="btn sm" href="' + (p.order_id ? '/store/download/' + p.order_id : '/app/booklet/' + p.id) + '">تحميل</a><span class="pill ok">' + (p.order_id ? 'معاك' : 'ضمن الذهبية') + '</span>'
             : '<a class="btn sm" href="/store/' + p.id + '">اشتري · ' + esc(money(p.price)) + '</a>') +
           '</div></div></article>'
         );
@@ -1235,6 +1290,7 @@ module.exports = {
   signupForm,
   supportSubmit,
   bookletsPage,
+  bookletFile,
   tourDismiss,
   signup,
   loginForm,

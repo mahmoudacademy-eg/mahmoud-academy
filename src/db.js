@@ -67,6 +67,9 @@ const SCHEMA = [
     active boolean not null default true,
     created_at timestamptz not null default now()
   )`,
+  `alter table packages add column if not exists tier text not null default 'silver'`,
+  `alter table packages add column if not exists includes_booklets boolean not null default false`,
+  `alter table packages add column if not exists grade text not null default ''`,
   `create table if not exists package_lessons (
     package_id int not null references packages(id) on delete cascade,
     lesson_id int not null references lessons(id) on delete cascade,
@@ -232,6 +235,27 @@ const SCHEMA = [
   `create index if not exists package_requests_status_idx on package_requests (status)`
 ];
 
+
+// one-time: every active silver package gets a matching gold package at 400 EGP,
+// the owner can rename, reprice, hide or delete it from the panel afterwards
+async function seedGoldTier() {
+  const done = await one("select value from settings where key = 'tiers_seeded'");
+  if (done && done.value) return;
+  const pkgs = await all("select * from packages where active = true order by id");
+  for (const p of pkgs) {
+    const goldName = 'باقة ذهبية — ' + p.name;
+    const exists = await one('select id from packages where name = $1', [goldName]);
+    if (exists) continue;
+    const g = await one(
+      `insert into packages (name, price, days, active, tier, includes_booklets, grade)
+       values ($1,$2,$3,true,'gold',true,$4) returning id`,
+      [goldName, 400, p.days, p.grade || '']
+    );
+    await all('insert into package_lessons (package_id, lesson_id) select $1, lesson_id from package_lessons where package_id = $2', [g.id, p.id]);
+  }
+  await client().query("insert into settings (key, value) values ('tiers_seeded','1') on conflict (key) do update set value = '1'");
+}
+
 let initPromise = null;
 async function init() {
   if (!initPromise) {
@@ -239,6 +263,7 @@ async function init() {
       for (const stmt of SCHEMA) {
         await client().query(stmt);
       }
+      await seedGoldTier();
     })().catch((e) => {
       initPromise = null;
       throw e;

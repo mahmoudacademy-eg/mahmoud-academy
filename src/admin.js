@@ -387,11 +387,20 @@ async function packagesPage(req, res, next) {
           })
           .join('');
         return `<div class="card">
+  <div class="row-between" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+    <b>${esc(p.name)}</b>
+    <span class="pill ${p.tier === 'gold' ? 'ok' : 'no'}">${p.tier === 'gold' ? 'ذهبية' : 'فضية'}</span>
+  </div>
   <form class="stack" method="post" action="/admin/packages/${p.id}">
     <div class="row3">
       <div>${field('اسم الباقة', 'name', { value: p.name })}</div>
       <div>${field('السعر (جنيه)', 'price', { type: 'number', value: p.price })}</div>
       <div>${field('المدة (يوم)', 'days', { type: 'number', value: p.days })}</div>
+    </div>
+    <div class="row3">
+      <div>${field('الفئة', 'tier', { type: 'select', options: [['silver', 'فضية'], ['gold', 'ذهبية']], value: p.tier || 'silver' })}</div>
+      <div>${field('الصف', 'grade', { type: 'select', options: [['', 'كل الصفوف']].concat(require('./ui').GRADES), value: p.grade || '' })}</div>
+      <div style="display:flex;align-items:flex-end"><label class="opt" style="border:0;padding:0"><input type="checkbox" name="includes_booklets" value="1" ${p.includes_booklets ? 'checked' : ''}><span>المذكرات داخلة مجانًا</span></label></div>
     </div>
     <label class="opt" style="border:0;padding:0"><input type="checkbox" name="active" value="1" ${p.active ? 'checked' : ''}><span>الباقة متاحة للطلبة</span></label>
     <div><label class="f">الدروس اللي بتفتحها</label>${boxes || '<p class="muted small">مفيش دروس لسه</p>'}</div>
@@ -443,10 +452,13 @@ async function packageCreate(req, res, next) {
   try {
     const name = clean(req.body.name, 100);
     if (!name) return res.redirect('/admin/packages?err=' + encodeURIComponent('اكتب اسم الباقة'));
-    const row = await db.one('insert into packages (name, price, days, active) values ($1,$2,$3,true) returning id', [
+    const row = await db.one('insert into packages (name, price, days, active, tier, includes_booklets, grade) values ($1,$2,$3,true,$4,$5,$6) returning id', [
       name,
       Number(req.body.price) || 0,
       Number(req.body.days) || 30,
+      req.body.tier === 'gold' ? 'gold' : 'silver',
+      req.body.includes_booklets === '1',
+      clean(req.body.grade, 60),
     ]);
     await setPackageLessons(row.id, req.body.lessons);
     res.redirect('/admin/packages?ok=' + encodeURIComponent('تمت إضافة الباقة'));
@@ -458,11 +470,14 @@ async function packageCreate(req, res, next) {
 async function packageUpdate(req, res, next) {
   try {
     const id = Number(req.params.id);
-    await db.all('update packages set name=$1, price=$2, days=$3, active=$4 where id=$5', [
+    await db.all('update packages set name=$1, price=$2, days=$3, active=$4, tier=$5, includes_booklets=$6, grade=$7 where id=$8', [
       clean(req.body.name, 100),
       Number(req.body.price) || 0,
       Number(req.body.days) || 30,
       !!req.body.active,
+      req.body.tier === 'gold' ? 'gold' : 'silver',
+      req.body.includes_booklets === '1',
+      clean(req.body.grade, 60),
       id,
     ]);
     await setPackageLessons(id, req.body.lessons);

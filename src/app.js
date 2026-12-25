@@ -191,6 +191,7 @@ app.get('/logout', pages.logout);
 
 app.get('/app', auth.requireRole('student'), pages.studentHome);
 app.get('/app/booklets', auth.requireRole('student'), pages.bookletsPage);
+app.get('/app/booklet/:id', auth.requireRole('student'), pages.bookletFile);
 app.post('/app/tour/dismiss', auth.requireRole('student'), pages.tourDismiss);
 app.post('/support', auth.requireLogin(), pages.supportSubmit);
 app.get('/app/redeem', auth.requireRole('student'), pages.redeemForm);

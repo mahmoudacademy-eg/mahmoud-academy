@@ -420,4 +420,21 @@ nav.top a.sec{display:none}
 
 .wrap{padding-bottom:96px}
 
+.pkg.gold{border-color:rgba(233,196,106,.75);box-shadow:0 0 0 1px rgba(233,196,106,.35),0 18px 40px rgba(0,0,0,.28);position:relative}
+.pkg-badge{position:absolute;top:-12px;inset-inline-start:14px;background:var(--gold);color:#0F1F4A;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px}
+.pkg-perks{list-style:none;padding:0;margin:8px 0 0}
+.pkg-perks li{padding-inline-start:22px;position:relative;font-size:14px}
+.pkg-perks li::before{content:"✓";position:absolute;inset-inline-start:0;color:var(--gold);font-weight:800}
+.goldbtn{background:var(--gold);color:#0F1F4A}
+
+@media(max-width:560px){.pkg-grid{grid-template-columns:repeat(2,1fr);gap:10px}
+.pkg{padding:12px}
+.pkg-top{flex-direction:column;align-items:flex-start;gap:2px}
+.pkg h3{font-size:15px;line-height:1.35}
+.pkg .price b{font-size:22px}
+.pkg-meta{font-size:12px}
+.pkg-perks li,.pkg-list li{font-size:12.5px;padding-inline-start:18px}
+.pkg .btn{padding:10px 8px;font-size:13px}
+.pkg-badge{font-size:11px;inset-inline-start:8px;top:-11px}}
+
 `;
