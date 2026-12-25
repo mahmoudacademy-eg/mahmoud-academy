@@ -70,6 +70,12 @@ async function dashboard(req, res, next) {
        where p.opened_at is not null
        order by p.last_at desc nulls last
        limit 12`);
+    const sup = await db.all(`select name, phone, topic, note, created_at from support_requests order by created_at desc limit 15`);
+    const supRows = sup
+      .map(function (r) {
+        return '<tr><td>' + esc(r.name || '') + (r.phone ? '<div class="small muted" dir="ltr">' + esc(r.phone) + '</div>' : '') + '</td><td>' + esc(r.topic) + '</td><td class="small">' + esc(r.note || '—') + '</td><td class="small">' + esc(fmtDate(r.created_at)) + '</td></tr>';
+      })
+      .join('');
     const rows = recent
       .map(function (r) {
         return (
@@ -90,6 +96,10 @@ async function dashboard(req, res, next) {
 <div class="card">
   <h2 style="margin-top:0">آخر نشاط</h2>
   ${recent.length ? '<div class="tblwrap"><table><thead><tr><th>الطالب</th><th>الدرس</th><th>الدرجة</th><th>آخر فتح</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="muted">لسه مفيش نشاط. لما طالب يفتح درس هيظهر هنا.</p>'}
+</div>
+<div class="card">
+  <h2 style="margin-top:0">طلبات الدعم الفني</h2>
+  ${supRows.length ? '<div class="tblwrap"><table><thead><tr><th>الطالب</th><th>الموضوع</th><th>التفاصيل</th><th>التاريخ</th></tr></thead><tbody>' + supRows + '</tbody></table></div>' : '<p class="muted">مفيش طلبات دعم لسه. الطلبة بيبعتوها من زرار الدعم في صفحاتهم.</p>'}
 </div>
 <div class="card">
   <h2 style="margin-top:0">ابدأ بسرعة</h2>
