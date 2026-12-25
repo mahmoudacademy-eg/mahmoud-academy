@@ -447,7 +447,7 @@ ${s.band2_file_id ? `<section class="band rv" id="notes">
   <p class="eyebrow2">عن المستر</p>
   <h2>نبذة عني</h2>
   <div class="about-grid">
-    ${landing.aboutPortrait()}
+    ${landing.aboutPortrait({ video: s.hero_video_file_id ? '/file/' + s.hero_video_file_id : '/assets/hero-loop.mp4', poster: s.hero_video_file_id ? '' : '/assets/hero-loop-poster.jpg' })}
     <div class="about-body">
       <div class="card"><p>${esc(s.about)}</p></div>
       <div class="feat">
@@ -572,7 +572,24 @@ ${s.band2_file_id ? `<section class="band rv" id="notes">
 })();
 </script>`;
 
-    res.send(layout({ title: 'الرئيسية', user: req.user, active: '/', body: body + parallax + scenepx + homejs, s, query: req.query }));
+    const herojs = `<script>
+(function(){var vs=document.querySelectorAll('video[data-src]');if(!vs.length)return;
+ var rm=window.matchMedia('(prefers-reduced-motion: reduce)');
+ for(var i=0;i<vs.length;i++)(function(v){
+  var box=v.parentNode,still=box?box.querySelector('.scene-still'):null;
+  function fallback(){if(still)still.classList.add('on');v.classList.add('off');try{v.pause();}catch(e){}}
+  if(rm.matches){fallback();return;}
+  function go(){var p=v.play();if(p&&p.catch)p.catch(fallback);}
+  v.addEventListener('loadeddata',go);
+  v.addEventListener('error',fallback);
+  v.addEventListener('playing',function(){if(still)still.classList.remove('on');v.classList.remove('off');});
+  var src=v.getAttribute('data-src');
+  if(src&&!v.getAttribute('src')){v.setAttribute('src',src);if(v.load)v.load();}
+  go();
+ })(vs[i]);
+})();
+</script>`;
+    res.send(layout({ title: 'الرئيسية', user: req.user, active: '/', body: body + parallax + scenepx + homejs + herojs, s, query: req.query }));
   } catch (e) {
     next(e);
   }

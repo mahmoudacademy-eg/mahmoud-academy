@@ -52,7 +52,11 @@ function subject(o) {
   const alt = esc(o.alt || 'المايسترو محمود حمدي');
   if (o.video) {
     return `<div class="scene-subject">
-      <video class="scene-cut is-video" src="${esc(o.video)}" poster="${esc(o.poster || '')}" autoplay muted loop playsinline preload="metadata" aria-label="${alt}"></video>
+      <video class="scene-cut is-video ma-video" poster="${esc(o.videoPoster || '')}" muted loop playsinline preload="none" data-src="${esc(o.video)}" aria-label="${alt}"></video>
+      <picture class="scene-still">
+        <source srcset="${esc(o.webp)}" type="image/webp">
+        <img class="scene-cut" src="${esc(o.png)}" alt="${alt}" width="${o.w || 860}" height="${o.h || 1090}" ${o.priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">
+      </picture>
     </div>`;
   }
   return `<div class="scene-subject">
@@ -65,25 +69,31 @@ function subject(o) {
 
 /* Hero visual: the key-art panel with the cut-out on it. */
 function heroVisual(s) {
-  const video = s.hero_video_file_id ? '/file/' + s.hero_video_file_id : '';
+  const custom = s.hero_video_file_id ? '/file/' + s.hero_video_file_id : '';
   return `<div class="scene hero-scene" data-parallax>
     ${sceneArt()}
     <span class="scene-glow" aria-hidden="true"></span>
     <span class="scene-ground" aria-hidden="true"></span>
-    ${subject({ webp: '/assets/hero-cut.webp', png: '/assets/hero-cut.png', video, alt: 'المايسترو محمود حمدي', w: 860, h: 1090, priority: true })}
+    ${subject({ webp: '/assets/hero-cut.webp', png: '/assets/hero-cut.png', video: custom, videoPoster: '', alt: 'المايسترو محمود حمدي', w: 860, h: 1090, priority: true })}
     <span class="scene-vignette" aria-hidden="true"></span>
   </div>`;
 }
 
 /* Soft portrait for the about block: no card, no rectangle, edges melt into the page. */
-function aboutPortrait() {
+function aboutPortrait(o) {
+  o = o || {};
+  const still = `<picture class="scene-still${o.video ? '' : ' on'}">
+        <source srcset="/assets/portrait-cut.webp" type="image/webp">
+        <img class="about-cut" src="/assets/portrait-cut.png" alt="المايسترو محمود حمدي" width="760" height="1045" loading="lazy" decoding="async">
+      </picture>`;
+  const vid = o.video
+    ? `<video class="about-video ma-video" poster="${esc(o.poster || '')}" muted loop playsinline preload="none" data-src="${esc(o.video)}" aria-label="المايسترو محمود حمدي بيتكلم"></video>`
+    : '';
   return `<div class="about-portrait" data-parallax>
       <span class="scene-glow" aria-hidden="true"></span>
       <span class="scene-ground" aria-hidden="true"></span>
-      <picture>
-        <source srcset="/assets/portrait-cut.webp" type="image/webp">
-        <img class="about-cut" src="/assets/portrait-cut.png" alt="المايسترو محمود حمدي" width="760" height="1045" loading="lazy" decoding="async">
-      </picture>
+      ${vid}
+      ${still}
     </div>`;
 }
 

@@ -560,7 +560,14 @@ nav.top a.sec{display:none}
 .scene-subject{position:absolute;z-index:2;left:50%;bottom:0;width:82%;transform:translateX(-50%);
   translate:0 calc(var(--py) * -26px)}
 .scene-cut{display:block;width:100%;height:auto;animation:sceneFloat 8.5s ease-in-out infinite alternate;will-change:transform}
-.scene-cut.is-video{aspect-ratio:.79;object-fit:cover;object-position:50% 0}
+.scene-cut.is-video{aspect-ratio:.79;object-fit:cover;object-position:50% 0;border-radius:18px;background:#070d1e;
+  box-shadow:0 26px 58px -30px rgba(2,5,14,.95),0 0 0 1px rgba(233,196,106,.16)}
+.scene-still{display:none;margin:0}
+.scene-still.on{display:block}
+.ma-video.off{display:none}
+.about-video{position:relative;z-index:2;display:block;width:100%;max-width:300px;height:auto;aspect-ratio:4/5;
+  object-fit:cover;object-position:50% 0;border-radius:18px;background:#070d1e;
+  box-shadow:0 24px 54px -28px rgba(2,5,14,.9),0 0 0 1px rgba(233,196,106,.16)}
 .scene-vignette{position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:inherit;
   background:linear-gradient(180deg,rgba(4,9,24,.34) 0%,rgba(4,9,24,0) 24%,rgba(4,9,24,0) 68%,rgba(4,9,24,.42) 100%);
   box-shadow:inset 0 0 64px 14px rgba(4,9,24,.45)}
@@ -570,6 +577,8 @@ nav.top a.sec{display:none}
 @media(prefers-reduced-motion:reduce){
   .scene-cut,.scene-glow{animation:none}
   .scene-art,.scene-subject,.scene-glow{translate:none}
+  .scene-cut.is-video{display:none}
+  .scene-still{display:block}
 }
 html[data-theme="light"] .scene{border-color:rgba(156,111,20,.34);box-shadow:0 26px 54px -26px rgba(23,34,63,.45)}
 
@@ -589,6 +598,7 @@ html[data-theme="light"] .scene{border-color:rgba(156,111,20,.34);box-shadow:0 2
   .about-grid{grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:30px}
   .about-portrait{min-height:330px}
   .about-cut{max-width:100%}
+  .about-video{max-width:100%}
 }
 html[data-theme="light"] .about-cut{filter:none!important}
 html[data-theme="light"] .about-portrait .scene-ground,html[data-theme="light"] .about-portrait .scene-glow{display:none!important}
