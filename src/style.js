@@ -14,6 +14,9 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 .wrap{max-width:820px;margin:0 auto;padding:14px 14px 80px}
 .hdr{position:sticky;top:0;z-index:30;background:var(--hdr);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
 .hdr .in{max-width:820px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:8px 12px}
+.hdr-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.hdr-actions>a{font-size:13px;color:var(--mute);white-space:nowrap;padding:6px 4px}
+.hdr-actions>a:hover{color:var(--gold)}
 .brand{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--gold);font-size:15px;line-height:1.2;flex:0 0 auto}
 .brand img{width:38px;height:38px;border-radius:50%;object-fit:cover;border:1px solid var(--line)}
 .brand small{display:block;color:var(--mute);font-weight:400;font-size:11px}
@@ -120,6 +123,17 @@ html[data-theme="light"] .theme-btn .i-moon{display:block}
 @media(max-width:430px){.brand{font-size:13px}.brand img{width:32px;height:32px}nav.top a{padding:5px 8px;font-size:12.5px}.hdr .in{gap:8px;padding:7px 10px}}
 .hero.no-media{grid-template-columns:1fr}
 @media(min-width:760px){.hero.no-media{grid-template-columns:1fr}}
+.prod-grid{display:grid;gap:12px;margin:12px 0}
+@media(min-width:700px){.prod-grid{grid-template-columns:1fr 1fr}}
+.prod{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.prod img.cover{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--field);border-bottom:1px solid var(--line)}
+.prod img.cover-wide{display:block;width:100%;max-height:280px;object-fit:cover;background:var(--field)}
+.prod-body{padding:14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.prod-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.prod-top h3{margin:0;font-size:17px}
+.prod .btn{margin-top:auto}
+.prod-detail{display:grid;gap:14px}
+@media(min-width:700px){.prod-detail{grid-template-columns:1fr 1fr;align-items:start}}
 .hero-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .hero-badges span{font-size:12.5px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:4px 10px;background:rgba(233,196,106,.06)}
 .pkg-grid{display:grid;gap:12px;margin:12px 0}

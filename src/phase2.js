@@ -12,6 +12,8 @@ function tabs(active) {
   const items = [
     ['/admin', 'الرئيسية'],
     ['/admin/lessons', 'الدروس'],
+    ['/admin/products', 'المنتجات'],
+    ['/admin/orders', 'طلبات المتجر'],
     ['/admin/attendance', 'الحضور'],
     ['/admin/homework', 'الواجب'],
     ['/admin/requests', 'طلبات الباقات'],
@@ -23,7 +25,8 @@ function tabs(active) {
   return (
     '<div class="tabs">' +
     items.map((i) => '<a href="' + i[0] + '" class="' + (active === i[0] ? 'on' : '') + '">' + esc(i[1]) + '</a>').join('') +
-    '</div>'
+    '</div>' +
+    '<script>(function(){var a=document.querySelector(".tabs a.on");if(a&&a.scrollIntoView)try{a.scrollIntoView({block:"nearest",inline:"center"})}catch(e){}})();</script>'
   );
 }
 

@@ -62,6 +62,7 @@ function navFor(user) {
       ['/login', 'دخول الطالب'],
       ['/signup', 'حساب جديد'],
       ['/parent/login', 'ولي الأمر'],
+      ['/store', 'المتجر'],
     ];
   }
   if (user.role === 'owner') {
@@ -72,15 +73,17 @@ function navFor(user) {
       ['/admin/codes', 'الأكواد'],
       ['/admin/students', 'الطلبة'],
       ['/admin/settings', 'الإعدادات'],
+      ['/store', 'المتجر'],
     ];
   }
   if (user.role === 'student') {
     return [
       ['/app', 'دروسي'],
       ['/app/redeem', 'كود درس'],
+      ['/store', 'المتجر'],
     ];
   }
-  return [['/parent', 'بوابة ولي الأمر']];
+  return [['/parent', 'بوابة ولي الأمر'], ['/store', 'المتجر']];
 }
 
 function flashFrom(query) {
@@ -119,7 +122,7 @@ function layout(opts) {
     '</head><body>' +
     '<header class="hdr"><div class="in">' +
     '<a class="brand" href="/">' + logo + '<span>' + esc(s.brand || 'MAHMOUD ACADEMY') + '<small>' + esc(s.brand_sub || '') + '</small></span></a>' +
-    '<nav class="top">' + nav + logout + '</nav><button class="theme-btn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي والنهاري" title="تبديل الوضع"><svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg><svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M20.5 14.6A8.6 8.6 0 1 1 9.4 3.5a6.9 6.9 0 0 0 11.1 11.1z"/></svg></button>' +
+    '<nav class="top">' + nav + '</nav><div class="hdr-actions">' + logout + '<button class="theme-btn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي والنهاري" title="تبديل الوضع"><svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg><svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M20.5 14.6A8.6 8.6 0 1 1 9.4 3.5a6.9 6.9 0 0 0 11.1 11.1z"/></svg></button></div>' +
     '</div></header>' +
     '<main class="wrap">' + flashFrom(opts.query) + (opts.body || '') + '</main>' +
     '<footer>' +
@@ -128,6 +131,7 @@ function layout(opts) {
     '<div dir="ltr">' + esc(s.phone || '') + '</div>' +
     '<div class="small" style="margin-top:6px"><a href="/parent/login">بوابة ولي الأمر</a></div>' +
     '</footer>' +
+    '<script>(function(){var a=document.querySelector("nav.top a.on");if(a&&a.scrollIntoView)try{a.scrollIntoView({block:"nearest",inline:"center"})}catch(e){}})();</script>' +
     '<script>(function(){var b=document.getElementById("themeBtn");if(!b)return;b.onclick=function(){var r=document.documentElement;var light=r.getAttribute("data-theme")==="light";if(light){r.removeAttribute("data-theme");try{localStorage.setItem("ma-theme","dark")}catch(e){}}else{r.setAttribute("data-theme","light");try{localStorage.setItem("ma-theme","light")}catch(e){}}};})();</script>' +
     '</body></html>';
   if (user && user.role === 'owner' && s.admin_path) return html.split('"/admin').join('"/' + s.admin_path);

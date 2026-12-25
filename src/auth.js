@@ -103,4 +103,12 @@ function requireRole(role) {
   };
 }
 
-module.exports = { hashPassword, verifyPassword, signSession, readSession, parseCookies, setSessionCookie, clearSessionCookie, attachUser, requireRole, COOKIE };
+function requireLogin() {
+  return function (req, res, next) {
+    if (req.user) return next();
+    const back = encodeURIComponent(req.originalUrl || '/store');
+    res.redirect('/login?err=' + encodeURIComponent('سجّل الدخول الأول') + '&next=' + back);
+  };
+}
+
+module.exports = { hashPassword, verifyPassword, signSession, readSession, parseCookies, setSessionCookie, clearSessionCookie, attachUser, requireRole, requireLogin, COOKIE };

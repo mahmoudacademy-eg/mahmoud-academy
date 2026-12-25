@@ -6,6 +6,7 @@ const pages = require('./pages');
 const admin = require('./admin');
 const p2 = require('./phase2');
 const p3 = require('./phase3');
+const store = require('./store');
 const lib = require('./lib');
 const css = require('./style');
 
@@ -125,6 +126,13 @@ adminRouter.get('/homework/:id', ownerOnly, p2.homeworkDetail);
 adminRouter.post('/homework/:id', ownerOnly, p2.homeworkGradeSave);
 adminRouter.get('/requests', ownerOnly, p2.requestsPage);
 adminRouter.post('/requests/:id/:action', ownerOnly, p2.requestDecide);
+adminRouter.get('/products', ownerOnly, store.productsPage);
+adminRouter.post('/products', ownerOnly, upload.fields([{ name: 'cover', maxCount: 1 }, { name: 'file', maxCount: 1 }]), store.productCreate);
+adminRouter.get('/products/:id', ownerOnly, store.productEdit);
+adminRouter.post('/products/:id', ownerOnly, upload.fields([{ name: 'cover', maxCount: 1 }, { name: 'file', maxCount: 1 }]), store.productUpdate);
+adminRouter.post('/products/:id/delete', ownerOnly, store.productDelete);
+adminRouter.get('/orders', ownerOnly, store.ordersPage);
+adminRouter.post('/orders/:id/:action', ownerOnly, store.orderAction);
 adminRouter.get('/settings', ownerOnly, admin.settingsPage);
 adminRouter.post(
   '/settings',
@@ -200,6 +208,12 @@ app.post('/reset/:token', p2.resetSubmit);
 app.get('/reset-code', p2.resetCodeForm);
 app.post('/reset-code', p2.resetCodeSubmit);
 
+app.get('/store', store.storePage);
+app.get('/store/orders', auth.requireLogin(), store.myOrders);
+app.get('/store/order/:id', auth.requireLogin(), store.orderPage);
+app.get('/store/download/:id', auth.requireLogin(), store.download);
+app.get('/store/:id', store.productPage);
+app.post('/store/:id/order', auth.requireLogin(), store.placeOrder);
 app.get('/file/:id', pages.fileRoute);
 
 /* 404 */

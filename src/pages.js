@@ -135,6 +135,8 @@ async function home(req, res, next) {
              (select count(*)::int from packages where active = true) as packages,
              (select count(*)::int from questions) as questions`);
 
+    const shop = await db.all('select id, title, price, kind, cover_file_id, stock from products where active = true order by sort, id limit 4');
+
     const isParent = req.user && req.user.role === 'parent';
     const ctaHref = isParent ? '/parent' : '/parent/login';
 
@@ -221,6 +223,22 @@ async function home(req, res, next) {
   <div class="sec-head"><h2>الوحدات والدروس</h2><span class="muted small">${ui.ar(totals.lessons)} درس جاهز</span></div>
   ${unitCards || '<div class="card"><p class="muted">الدروس بتتضاف قريب.</p></div>'}
 </section>
+
+${shop.length ? `<section class="sec-block" id="store">
+  <div class="sec-head"><h2>المتجر</h2><a class="small" href="/store">شوف كل المنتجات</a></div>
+  <div class="prod-grid">${shop
+    .map(function (p) {
+      return `<article class="prod">
+        ${p.cover_file_id ? '<img class="cover" src="/file/' + esc(p.cover_file_id) + '" alt="' + esc(p.title) + '" loading="lazy">' : ''}
+        <div class="prod-body">
+          <div class="prod-top"><h3>${esc(p.title)}</h3><div class="price"><b>${ui.ar(p.price)}</b><span>جنيه</span></div></div>
+          <div class="small muted">${p.kind === 'printed' ? 'نسخة مطبوعة' : 'منتج رقمي'}</div>
+          <a class="btn block" href="/store/${p.id}">شوف المنتج</a>
+        </div>
+      </article>`;
+    })
+    .join('')}</div>
+</section>` : ''}
 
 <section class="sec-block">
   <h2>المنصة بتشتغل إزاي</h2>
@@ -571,7 +589,7 @@ async function studentHome(req, res, next) {
     <div class="stat"><b>${ui.ar(avg)}</b><span>متوسط درجاتك</span></div>
     <div class="stat"><b>${ui.ar(scores.length)}</b><span>امتحانات محلولة</span></div>
   </div>
-  <div class="navbtns"><a class="btn ghost sm" href="/app/redeem">عندي كود درس</a></div>
+  <div class="navbtns"><a class="btn ghost sm" href="/app/redeem">عندي كود درس</a><a class="btn ghost sm" href="/store">المتجر</a><a class="btn ghost sm" href="/store/orders">طلباتي</a></div>
 </div>
 ${blocks || '<div class="card"><p class="muted">لسه مفيش دروس مضافة.</p></div>'}
 ${await require('./phase2').studentExtrasHtml(req.user.id)}`;
@@ -891,6 +909,7 @@ async function parentHome(req, res, next) {
 <div class="card">
   <h1>بوابة ولي الأمر</h1>
   <p class="muted">متابعة تقدم ${esc((children[0] && children[0].name) || 'ابنك')} — الدروس والدرجات.</p>
+  <div class="navbtns"><a class="btn ghost sm" href="/store">المتجر</a><a class="btn ghost sm" href="/store/orders">طلباتي</a></div>
 </div>
 ${blocks.join('') || '<div class="card"><p class="muted">مفيش طالب مسجل برقمك. اتأكد إن ابنك كتب رقمك وقت التسجيل.</p></div>'}`;
     res.send(layout({ title: 'بوابة ولي الأمر', user: req.user, active: '/parent', body, s, query: req.query }));
