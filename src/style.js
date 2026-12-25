@@ -698,8 +698,6 @@ html[data-theme="light"] .about-portrait .scene-ground,html[data-theme="light"] 
 .q-who b{font-size:13.5px;line-height:1.2}
 .q-stars{display:inline-flex;gap:1px;color:var(--gold);font-size:12px;line-height:1;letter-spacing:1px}
 .q-bubble{position:relative;flex:1 1 auto;display:flex;align-items:center;background:var(--card2);
-  border:1px solid var(--line);border-radius:18px;border-start-start-radius:6px;padding:14px 15px;margin-top:4px}
-.q-bubble::before{content:"";position:absolute;top:-7px;inset-inline-start:14px;width:0;height:0;
-  border-inline:7px solid transparent;border-bottom:8px solid var(--card2)}
+  border:1px solid var(--line);border-radius:18px;padding:14px 15px;margin-top:4px}
 .q-bubble p{margin:0;font-size:14.5px;line-height:1.9;color:var(--ink);text-align:start}
 `;

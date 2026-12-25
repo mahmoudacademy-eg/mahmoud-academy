@@ -215,11 +215,13 @@ async function home(req, res, next) {
     /* Real parent messages, kept in src/quotes.js and printed verbatim. Static on
        purpose: four real messages, no carousel, no animation. */
     const parentQuotes = require('./quotes');
+    const USER_ICON = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6"/></svg>';
     const quoteCards = parentQuotes.map(function (q) {
       const who = String(q.name || 'ولي أمر');
+      const initial = String(q.initial || '').trim();
       return `<article class="q-card">
         <div class="q-head">
-          <span class="q-av" aria-hidden="true">${esc(who.slice(0, 1))}</span>
+          <span class="q-av" aria-hidden="true">${initial ? esc(initial.slice(0, 1)) : USER_ICON}</span>
           <div class="q-who"><b>${esc(who)}</b>${starRow(q.stars)}</div>
         </div>
         <div class="q-bubble"><p>${esc(q.text)}</p></div>
