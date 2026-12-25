@@ -447,7 +447,7 @@ ${s.band2_file_id ? `<section class="band rv" id="notes">
   <p class="eyebrow2">عن المستر</p>
   <h2>نبذة عني</h2>
   <div class="about-grid">
-    ${landing.aboutPortrait({ video: s.hero_video_file_id ? '/file/' + s.hero_video_file_id : '/assets/hero-loop.mp4', poster: s.hero_video_file_id ? '' : '/assets/hero-loop-poster.jpg' })}
+    ${landing.aboutPortrait()}
     <div class="about-body">
       <div class="card"><p>${esc(s.about)}</p></div>
       <div class="feat">

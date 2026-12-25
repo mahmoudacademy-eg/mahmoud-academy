@@ -557,7 +557,7 @@ nav.top a.sec{display:none}
 .scene-ground{position:absolute;z-index:4;left:50%;bottom:-10px;width:74%;height:34px;border-radius:50%;pointer-events:none;
   background:radial-gradient(50% 50% at 50% 50%,rgba(2,5,14,.92),rgba(2,5,14,.55) 46%,rgba(2,5,14,0) 76%);
   filter:blur(9px);transform:translateX(-50%)}
-.scene-subject{position:absolute;z-index:2;left:50%;bottom:0;width:82%;transform:translateX(-50%);
+.scene-subject{position:absolute;z-index:4;left:50%;bottom:0;width:82%;transform:translateX(-50%);
   translate:0 calc(var(--py) * -26px)}
 .scene-cut{display:block;width:100%;height:auto;animation:sceneFloat 8.5s ease-in-out infinite alternate;will-change:transform}
 .scene-cut.is-video{aspect-ratio:.79;object-fit:cover;object-position:50% 0;border-radius:18px;background:#070d1e;

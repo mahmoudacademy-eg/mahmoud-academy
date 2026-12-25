@@ -70,11 +70,13 @@ function subject(o) {
 /* Hero visual: the key-art panel with the cut-out on it. */
 function heroVisual(s) {
   const custom = s.hero_video_file_id ? '/file/' + s.hero_video_file_id : '';
+  const video = custom || '/assets/hero-loop.mp4';
+  const videoPoster = custom ? '' : '/assets/hero-loop-poster.jpg';
   return `<div class="scene hero-scene" data-parallax>
     ${sceneArt()}
     <span class="scene-glow" aria-hidden="true"></span>
     <span class="scene-ground" aria-hidden="true"></span>
-    ${subject({ webp: '/assets/hero-cut.webp', png: '/assets/hero-cut.png', video: custom, videoPoster: '', alt: 'المايسترو محمود حمدي', w: 860, h: 1090, priority: true })}
+    ${subject({ webp: '/assets/hero-cut.webp', png: '/assets/hero-cut.png', video, videoPoster, alt: 'المايسترو محمود حمدي', w: 860, h: 1090, priority: true })}
     <span class="scene-vignette" aria-hidden="true"></span>
   </div>`;
 }
