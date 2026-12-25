@@ -640,6 +640,8 @@ html[data-theme="light"] .about-portrait .scene-ground,html[data-theme="light"] 
 .cat-grid{display:grid;gap:16px;margin:6px 0 4px;align-items:stretch}
 @media(min-width:640px){.cat-grid{grid-template-columns:1fr 1fr}}
 @media(min-width:1000px){.cat-grid{grid-template-columns:repeat(3,1fr);gap:20px}}
+@media(min-width:1000px){.cat-grid.cols2{grid-template-columns:repeat(2,1fr);gap:20px}}
+@media(min-width:640px){.cat-grid.cols1{grid-template-columns:minmax(0,420px);justify-content:center}}
 @media(min-width:1200px){.cat-grid.cols4{grid-template-columns:repeat(4,1fr);gap:18px}
   .cat-grid.cols4 .cat-body h3{font-size:15px}.cat-grid.cols4 .cat-foot .btn{padding:8px 12px;font-size:12.5px}}
 .cat-card{display:flex;flex-direction:column;height:100%;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);
@@ -675,6 +677,7 @@ html[data-theme="light"] .about-portrait .scene-ground,html[data-theme="light"] 
 .why4 .why .wi{width:38px;height:38px}
 .exams-grid{display:grid;gap:16px;margin:16px 0 0}
 @media(min-width:700px){.exams-grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1200px){.exams-grid.cols4{grid-template-columns:repeat(4,1fr);gap:18px}}
 .exam-card{display:flex;flex-direction:column;height:100%;gap:8px;background:var(--card);border:1px solid var(--line);
   border-radius:var(--r-lg);padding:18px 16px;box-shadow:var(--sh)}
 .exam-card h3{font-size:16px;margin:0;line-height:1.4}
@@ -700,4 +703,9 @@ html[data-theme="light"] .about-portrait .scene-ground,html[data-theme="light"] 
 .q-bubble{position:relative;flex:1 1 auto;display:flex;align-items:center;background:var(--card2);
   border:1px solid var(--line);border-radius:18px;padding:14px 15px;margin-top:4px}
 .q-bubble p{margin:0;font-size:14.5px;line-height:1.9;color:var(--ink);text-align:start}
+
+/* Anchor jumps (the announcement bar's "شوف الباقات" and friends) must clear the
+   sticky header instead of hiding the section heading underneath it. */
+section[id]{scroll-margin-top:104px}
+@media(max-width:700px){section[id]{scroll-margin-top:124px}}
 `;

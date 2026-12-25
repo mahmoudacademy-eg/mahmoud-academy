@@ -195,7 +195,10 @@ async function home(req, res, next) {
       const pick = term[0] || gold[0] || packages[packages.length - 1];
       return pick ? pick.id : null;
     })();
-    const catCols = packages.length >= 4 && packages.length % 4 === 0 ? ' cols4' : '';
+    /* Fill the row instead of leaving a hole: four-across when the count fills it,
+       two equal columns for exactly two packages, one centred card for one. */
+    const catCols =
+      packages.length >= 4 && packages.length % 4 === 0 ? ' cols4' : packages.length === 2 ? ' cols2' : packages.length === 1 ? ' cols1' : '';
     const catCards = packages.map(function (p, i) {
       const gold = String(p.tier || '') === 'gold';
       const cover = CAT_COVERS[i % CAT_COVERS.length];
@@ -228,7 +231,9 @@ async function home(req, res, next) {
       </article>`;
     }).join('');
 
-    const examCards = lessons.filter(function (l) { return l.qs > 0; }).slice(0, 6).map(function (l) {
+    const examList = lessons.filter(function (l) { return l.qs > 0; }).slice(0, 6);
+    const examCols = examList.length >= 4 && examList.length % 4 === 0 ? ' cols4' : '';
+    const examCards = examList.map(function (l) {
       return `<article class="exam-card">
         <h3>${esc(l.title)}</h3>
         <p class="cat-meta"><span>${ui.ar(l.qs)} أسئلة</span><span>تصحيح فوري</span>${l.has_pdf ? '<span>مطوية PDF</span>' : ''}</p>
@@ -442,7 +447,7 @@ ${statDefs.length >= 3 ? `<section class="sec-block rv" id="numbers">
 <section class="sec-block rv" id="reviews">
   <p class="eyebrow2">امتحانات ومراجعات</p>
   <div class="sec-head"><h2>امتحان قصير بعد كل درس</h2><a class="small" href="/store">المراجعات المطبوعة</a></div>
-  ${examCards ? '<div class="exams-grid">' + examCards + '</div>' : '<div class="card"><p class="muted">الامتحانات بتتضاف مع الدروس.</p></div>'}
+  ${examCards ? '<div class="exams-grid' + examCols + '">' + examCards + '</div>' : '<div class="card"><p class="muted">الامتحانات بتتضاف مع الدروس.</p></div>'}
 </section>
 
 <section class="sec-block rv" id="lessons">
