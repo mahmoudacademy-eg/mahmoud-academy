@@ -677,6 +677,7 @@ html[data-theme="light"] .about-portrait .scene-ground,html[data-theme="light"] 
 .why4 .why .wi{width:38px;height:38px}
 .exams-grid{display:grid;gap:16px;margin:16px 0 0}
 @media(min-width:700px){.exams-grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:700px){.exams-grid.cols4{grid-template-columns:repeat(2,1fr)}}
 @media(min-width:1200px){.exams-grid.cols4{grid-template-columns:repeat(4,1fr);gap:18px}}
 .exam-card{display:flex;flex-direction:column;height:100%;gap:8px;background:var(--card);border:1px solid var(--line);
   border-radius:var(--r-lg);padding:18px 16px;box-shadow:var(--sh)}
