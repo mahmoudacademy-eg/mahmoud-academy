@@ -314,15 +314,20 @@ async function home(req, res, next) {
 <section class="sec-block rv" id="reel">
   <p class="eyebrow2">شوف المنصة</p>
   <div class="sec-head"><h2>جولة سريعة مع المايسترو</h2><span class="muted small">صورة متحركة</span></div>
-  <div class="reel">
-    <video class="reel-v" poster="${esc(reelPoster)}" muted loop playsinline preload="none" autoplay width="720" height="900" aria-label="صور المايسترو والمنصة بتتقلب">
-      <source src="${esc(reelSrc)}" type="video/mp4">
-      <img src="/assets/reel.gif" alt="صور المايسترو والمنصة" width="720" height="900" loading="lazy" decoding="async">
-    </video>
-    <img class="reel-still" src="${esc(reelPoster)}" alt="المايسترو محمود حمدي" width="720" height="900" loading="lazy" decoding="async">
+  <div class="reel-band">
+    <div class="reel">
+      <video class="reel-v" poster="${esc(reelPoster)}" muted loop playsinline autoplay preload="metadata" width="720" height="900" aria-label="صور المايسترو والمنصة بتتقلب">
+        <source src="${esc(reelSrc)}" type="video/mp4">
+      </video>
+      <img class="reel-gif" data-src="/assets/reel.gif" alt="صور المايسترو والمنصة" width="720" height="900" loading="lazy" decoding="async">
+      <img class="reel-still" src="${esc(reelPoster)}" alt="المايسترو محمود حمدي" width="720" height="900" loading="lazy" decoding="async">
+    </div>
+    <div class="reel-side">
+      <p class="reel-cap">التاريخ والجغرافيا والدراسات الاجتماعية بشرح مبسط، ومراجعات وامتحانات بتصحح فورًا.</p>
+      <div class="reel-cta"><a class="btn" href="/signup">اعمل حسابك وابدأ</a><a class="btn ghost" href="/store">شوف الكتب والمراجعات</a></div>
+      <div class="reel-chips"><span>فيديو لكل درس</span><span>مطوية PDF للتحميل</span><span>اختبار فوري بدرجة</span><span>متابعة ولي الأمر</span></div>
+    </div>
   </div>
-  <p class="reel-cap">التاريخ والجغرافيا والدراسات الاجتماعية بشرح مبسط، ومراجعات وامتحانات بتصحح فورًا.</p>
-  <div class="reel-cta"><a class="btn" href="/signup">اعمل حسابك وابدأ</a><a class="btn ghost" href="/store">شوف الكتب والمراجعات</a></div>
 </section>
 
 <section class="sec-block rv" id="numbers">
@@ -357,7 +362,7 @@ async function home(req, res, next) {
 <section class="sec-block rv" id="lessons">
   <p class="eyebrow2">المحتوى</p>
   <div class="sec-head"><h2>الوحدات والدروس</h2><span class="muted small">${ui.ar(totals.lessons)} درس جاهز</span></div>
-  ${unitCards || '<div class="card"><p class="muted">الدروس بتتضاف قريب.</p></div>'}
+  <div class="unit-grid">${unitCards || '<div class="card"><p class="muted">الدروس بتتضاف قريب.</p></div>'}</div>
 </section>
 
 ${band1 ? `<section class="band rv" id="books">
@@ -481,6 +486,17 @@ ${band2 ? `<section class="band rv" id="notes">
 </script>`;
 
     const homejs = `<script>
+(function(){var v=document.querySelector('.reel-v');if(!v)return;
+ var box=document.querySelector('.reel'),g=document.querySelector('.reel-gif');
+ function fallback(){if(!g||!box||box.classList.contains('fallback'))return;var s=g.getAttribute('data-src');if(s&&!g.getAttribute('src'))g.src=s;box.classList.add('fallback');}
+ function go(){if(v.dataset.done)return;var p=v.play();if(p&&p.catch)p.catch(fallback);}
+ v.addEventListener('playing',function(){v.dataset.done='1';});
+ v.addEventListener('loadeddata',go);
+ go();
+ ['pointerdown','touchstart','keydown','scroll'].forEach(function(ev){window.addEventListener(ev,function(){if(v.paused&&!v.dataset.done)go();},{once:true,passive:true});});
+ setTimeout(function(){if(!v.dataset.done&&(v.error||v.readyState<2))fallback();},6000);
+})();
+</script>` + `<script>
 (function(){var els=document.querySelectorAll('.num[data-to]');if(!els.length)return;
  var ar='٠١٢٣٤٥٦٧٨٩';
  function fmt(n){return String(n).split('').map(function(d){return ar[+d];}).join('');}
@@ -783,8 +799,9 @@ async function studentHome(req, res, next) {
               '<p>' + esc(l.summary).slice(0, 120) + '</p>' +
               status +
               (l.best_score != null ? ' ' + pill('الدرجة ' + l.best_score + '/' + l.qcount, 'ok') : '') +
-              '<div style="margin-top:8px"><a class="btn sm ' + (locked ? 'ghost' : '') + '" href="/app/lesson/' + l.id + '">' + (locked ? 'عايز أفتح' : 'افتح الدرس') + '</a></div>' +
-              '</div></div>'
+              '</div>' +
+              '<div class="lesson-act"><a class="btn sm ' + (locked ? 'ghost' : '') + '" href="/app/lesson/' + l.id + '">' + (locked ? 'عايز أفتح' : 'افتح الدرس') + '</a></div>' +
+              '</div>'
             );
           })
           .join('');
@@ -1275,10 +1292,30 @@ async function fileRoute(req, res, next) {
       }
     }
     const buf = Buffer.from(f.data_b64, 'base64');
-    res.setHeader('Content-Type', f.mime || 'application/octet-stream');
-    res.setHeader('Content-Length', buf.length);
+    const mime = f.mime || 'application/octet-stream';
+    res.setHeader('Content-Type', mime);
     res.setHeader('Cache-Control', 'private, max-age=300');
     res.setHeader('Content-Disposition', 'inline; filename="' + encodeURIComponent(f.name || 'file') + '"');
+    res.setHeader('Accept-Ranges', 'bytes');
+    // Range support: video and PDF viewers ask for byte ranges.
+    const range = req.headers.range;
+    const m = range && /^bytes=(\d*)-(\d*)$/.exec(String(range));
+    if (m) {
+      let start = m[1] ? parseInt(m[1], 10) : 0;
+      let end = m[2] ? parseInt(m[2], 10) : buf.length - 1;
+      if (isNaN(start) || start < 0) start = 0;
+      if (isNaN(end) || end >= buf.length) end = buf.length - 1;
+      if (start > end) {
+        res.status(416).setHeader('Content-Range', 'bytes */' + buf.length);
+        return res.end();
+      }
+      const part = buf.subarray(start, end + 1);
+      res.status(206);
+      res.setHeader('Content-Range', 'bytes ' + start + '-' + end + '/' + buf.length);
+      res.setHeader('Content-Length', part.length);
+      return res.end(part);
+    }
+    res.setHeader('Content-Length', buf.length);
     res.end(buf);
   } catch (e) {
     next(e);

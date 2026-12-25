@@ -223,16 +223,15 @@ app.post('/store/:id/order', auth.requireLogin(), store.placeOrder);
 app.get('/file/:id', pages.fileRoute);
 /* brand assets: poster, social image, icons */
 const ASSETS = path.join(__dirname, '..', 'assets');
-const ASSET_MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
+const ASSET_MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.mp4': 'video/mp4', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
 app.get('/assets/:name', function (req, res) {
   const name = String(req.params.name || '').replace(/[^a-zA-Z0-9._-]/g, '');
   if (!name) return res.status(404).end();
   const file = path.join(ASSETS, name);
-  fs.readFile(file, function (err, buf) {
-    if (err) return res.status(404).type('text/plain').send('Not found');
-    res.type(ASSET_MIME[path.extname(name).toLowerCase()] || 'application/octet-stream');
-    res.setHeader('Cache-Control', 'public, max-age=604800');
-    res.send(buf);
+  const mime = ASSET_MIME[path.extname(name).toLowerCase()] || 'application/octet-stream';
+  // sendFile gives Range/Accept-Ranges support, which video and PDF playback need.
+  res.sendFile(file, { headers: { 'Content-Type': mime, 'Cache-Control': 'public, max-age=604800' } }, function (err) {
+    if (err && !res.headersSent) res.status(404).type('text/plain').send('Not found');
   });
 });
 app.get('/favicon.ico', function (req, res) { res.redirect(301, '/assets/favicon-32.png'); });
