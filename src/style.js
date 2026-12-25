@@ -531,7 +531,7 @@ nav.top a.sec{display:none}
   background:radial-gradient(120% 92% at 50% 2%,#1b2f66 0%,#0d1b40 46%,#060d22 100%);
   box-shadow:0 26px 60px -22px rgba(3,8,22,.65),0 2px 0 rgba(255,255,255,.03) inset;
   --py:0}
-.scene-art{position:absolute;inset:0;z-index:0;pointer-events:none;translate:0 calc(var(--py) * -9px)}
+.scene-art{position:absolute;inset:0;z-index:-1;pointer-events:none;translate:0 calc(var(--py) * -9px)}
 .sa-map{position:absolute;inset:-10% -26% 30% -26%;
   background:url(/assets/world-map.svg) 50% 30%/contain no-repeat;opacity:.62;
   -webkit-mask-image:radial-gradient(64% 58% at 50% 40%,#000 0%,rgba(0,0,0,.5) 56%,transparent 80%);
