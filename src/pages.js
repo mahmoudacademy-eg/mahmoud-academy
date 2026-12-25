@@ -177,6 +177,32 @@ async function home(req, res, next) {
       })
       .join('');
 
+    function posterFallback() { return s.poster_file_id ? '/file/' + s.poster_file_id : '/assets/poster.jpg'; }
+    const CAT_COVERS = ['/assets/band-reviews.jpg', '/assets/band-pharaoh.jpg', '/assets/band-english.jpg', posterFallback()];
+    const catCards = packages.map(function (p, i) {
+      const gold = String(p.tier || '') === 'gold';
+      const cover = CAT_COVERS[i % CAT_COVERS.length];
+      const badge = gold ? '<span class="cat-badge">الأكثر طلبًا</span>' : '';
+      return `<article class="cat-card" data-tier="${gold ? 'gold' : 'silver'}" data-days="${Number(p.days) || 0}">
+        <div class="cat-cover"><img src="${esc(cover)}" alt="${esc(p.name)}" loading="lazy" decoding="async">${badge}</div>
+        <div class="cat-body">
+          <h3>${esc(p.name)}</h3>
+          <p class="cat-meta"><span>${ui.ar(p.lesson_count)} درس</span><span>${ui.ar(p.days)} يوم</span><span>${gold ? 'مذكرات مجانية' : 'شرح وامتحانات'}</span></p>
+          <div class="cat-foot">
+            <div class="price"><b>${ui.ar(p.price)}</b><span>جنيه</span></div>
+            <a class="btn goldbtn" href="${ctaHref}">اشترك الآن</a>
+          </div>
+        </div>
+      </article>`;
+    }).join('');
+    const examCards = lessons.filter(function (l) { return l.qs > 0; }).slice(0, 6).map(function (l) {
+      return `<article class="exam-card">
+        <h3>${esc(l.title)}</h3>
+        <p class="cat-meta"><span>${ui.ar(l.qs)} أسئلة</span><span>تصحيح فوري</span>${l.has_pdf ? '<span>مطوية PDF</span>' : ''}</p>
+        <a class="btn ghost" href="${ctaHref}">حل الامتحان</a>
+      </article>`;
+    }).join('');
+
     const unitCards = units
       .map(function (u) {
         const list = lessons
@@ -263,7 +289,7 @@ async function home(req, res, next) {
       })
       .join('');
 
-    const whyCards = why
+    const whyCards = why.slice(0, 4)
       .map(function (w, i) {
         return '<article class="why"><span class="wi">' + ICONS[i % ICONS.length] + '</span><div><b>' + esc(w[0]) + '</b>' + (w[1] ? '<p class="small muted">' + esc(w[1]) + '</p>' : '') + '</div></article>';
       })
@@ -315,6 +341,15 @@ async function home(req, res, next) {
   </div>
 </section>
 
+<div class="announce" id="announce">
+  <div class="ann-in">
+    <span class="ann-dot" aria-hidden="true"></span>
+    <p>الترم الأول بدأ — الباقات مفتوحة والدروس بتنزل أسبوعيًا.</p>
+    <a class="ann-link" href="#packages">شوف الباقات</a>
+    <button class="ann-x" type="button" aria-label="إغلاق التنبيه" data-ann-x>&times;</button>
+  </div>
+</div>
+
 <section class="sec-block rv" id="reel">
   <p class="eyebrow2">شوف المنصة</p>
   <div class="sec-head"><h2>جولة سريعة مع المايسترو</h2><span class="muted small">صورة متحركة</span></div>
@@ -337,30 +372,35 @@ async function home(req, res, next) {
 <section class="sec-block rv" id="numbers">
   <p class="eyebrow2">أرقام</p>
   <div class="sec-head"><h2>المنصة في أرقام</h2><span class="muted small">بتتحدث لوحدها</span></div>
-  <div class="stats">${statCards}</div>
+  <div class="numstrip">${statCards}</div>
 </section>
 
 <section class="sec-block rv" id="why">
   <p class="eyebrow2">ليه أنا</p>
   <div class="sec-head"><h2>ليه تختار منصة مستر محمود حمدي</h2></div>
-  <div class="why-grid">${whyCards}</div>
+  <div class="why4">${whyCards}</div>
 </section>
 
-<section class="band band-tall rv" id="reviews">
-  <img src="${esc(band3)}" alt="مراجعات مستر محمود حمدي" loading="lazy" decoding="async">
-  <div class="band-copy">
-    <p class="eyebrow2">مراجعات</p>
-    <h2>مراجعات شاملة وأسئلة متوقعة</h2>
-    <p class="small">مراجعة مركزة قبل الامتحان: ملخص، أسئلة متوقعة، وشرح مبسط ومركز لكل وحدة.</p>
-    <a class="btn" href="/store">اطلب المراجعة</a>
-  </div>
-</section>
+
 
 <section class="sec-block rv" id="packages">
   <p class="eyebrow2">الاشتراك</p>
-  <div class="sec-head"><h2>الباقات</h2><span class="muted small">اختار الباقة اللي تناسبك</span></div>
-  <div class="pkg-grid">${pkgCards || '<div class="card"><p class="muted">الباقات بتتضاف قريب.</p></div>'}</div>
+  <div class="sec-head"><h2>اختار باقتك</h2><span class="muted small">${packages.length ? ui.ar(packages.length) + ' باقة متاحة' : ''}</span></div>
+  <div class="cat-bar" role="group" aria-label="فلترة الباقات">
+    <button class="chip on" type="button" data-f="all">الكل</button>
+    <button class="chip" type="button" data-f="gold">ذهبية</button>
+    <button class="chip" type="button" data-f="silver">فضية</button>
+    <button class="chip" type="button" data-f="90">٩٠ يوم</button>
+    <button class="chip" type="button" data-f="120">١٢٠ يوم</button>
+  </div>
+  <div class="cat-grid" id="catGrid">${catCards || '<p class="cat-empty">الباقات بتتضاف قريب.</p>'}</div>
   <p class="small muted center">الطلب بيوصل للمستر، وبعد تأكيد الدفع بتتفعّل الدروس على طول.</p>
+</section>
+
+<section class="sec-block rv" id="reviews">
+  <p class="eyebrow2">امتحانات ومراجعات</p>
+  <div class="sec-head"><h2>امتحان قصير بعد كل درس</h2><a class="small" href="/store">المراجعات المطبوعة</a></div>
+  ${examCards ? '<div class="exams-grid">' + examCards + '</div>' : '<div class="card"><p class="muted">الامتحانات بتتضاف مع الدروس.</p></div>'}
 </section>
 
 <section class="sec-block rv" id="lessons">
@@ -394,8 +434,9 @@ ${shop.length ? `<section class="sec-block rv" id="store">
   <div class="sec-head"><h2>مذكرات وملازم</h2><a class="small" href="/store">شوف كل المنتجات</a></div>
   <div class="prod-grid">${shop
     .map(function (p) {
+      const prodCover = p.cover_file_id ? '/file/' + p.cover_file_id : (p.kind === 'printed' ? '/assets/band-books.png' : '/assets/band-notes.png');
       return `<article class="prod">
-        ${p.cover_file_id ? '<img class="cover" src="/file/' + esc(p.cover_file_id) + '" alt="' + esc(p.title) + '" loading="lazy">' : ''}
+        <img class="cover" src="${esc(prodCover)}" alt="${esc(p.title)}" loading="lazy" decoding="async">
         <div class="prod-body">
           <div class="prod-top"><h3>${esc(p.title)}</h3><div class="price"><b>${ui.ar(p.price)}</b><span>جنيه</span></div></div>
           <div class="small muted">${p.kind === 'printed' ? 'نسخة مطبوعة' : 'منتج رقمي'}</div>
@@ -453,6 +494,7 @@ ${s.band2_file_id ? `<section class="band rv" id="notes">
   <div class="about-grid">
     ${landing.aboutPortrait()}
     <div class="about-body">
+      <div class="bigstat"><b>${ui.ar(years)}</b><span>سنة في تدريس التاريخ والجغرافيا والدراسات الاجتماعية</span></div>
       <div class="card"><p>${esc(s.about)}</p></div>
       <div class="feat">
         <div>فيديو لكل درس</div>
@@ -594,6 +636,34 @@ ${s.band2_file_id ? `<section class="band rv" id="notes">
   if(src&&!v.getAttribute('src')){v.setAttribute('src',src);if(v.load)v.load();}
   go();
  })(vs[i]);
+})();
+</script>` + `<script>
+(function(){
+  var bar=document.getElementById('announce');
+  if(bar){
+    try{ if(localStorage.getItem('ma-ann')==='1') bar.style.display='none'; }catch(e){}
+    var x=bar.querySelector('[data-ann-x]');
+    if(x)x.addEventListener('click',function(){bar.style.display='none';try{localStorage.setItem('ma-ann','1');}catch(e){}});
+  }
+  var grid=document.getElementById('catGrid');
+  if(grid){
+    var chips=[].slice.call(document.querySelectorAll('.cat-bar .chip'));
+    var cards=[].slice.call(grid.querySelectorAll('.cat-card'));
+    chips.forEach(function(c){
+      c.addEventListener('click',function(){
+        chips.forEach(function(o){o.classList.remove('on');});
+        c.classList.add('on');
+        var f=c.getAttribute('data-f'), shown=0;
+        cards.forEach(function(card){
+          var ok = f==='all' || card.getAttribute('data-tier')===f || card.getAttribute('data-days')===f;
+          card.style.display = ok?'':'none';
+          if(ok)shown++;
+        });
+        var empty=grid.querySelector('.cat-empty');
+        if(empty) empty.style.display = shown?'none':'';
+      });
+    });
+  }
 })();
 </script>`;
     res.send(layout({ title: 'الرئيسية', user: req.user, active: '/', body: body + parallax + scenepx + homejs + herojs, s, query: req.query }));
