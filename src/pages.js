@@ -578,15 +578,16 @@ ${s.band2_file_id ? `<section class="band rv" id="notes">
 
     const herojs = `<script>
 (function(){var vs=document.querySelectorAll('video[data-src]');if(!vs.length)return;
- var rm=window.matchMedia('(prefers-reduced-motion: reduce)');
  for(var i=0;i<vs.length;i++)(function(v){
   var box=v.parentNode,still=box?box.querySelector('.scene-still'):null;
-  function fallback(){if(still)still.classList.add('on');v.classList.add('off');try{v.pause();}catch(e){}}
-  if(rm.matches){fallback();return;}
-  function go(){var p=v.play();if(p&&p.catch)p.catch(fallback);}
+  /* The still is a last resort for a broken file only. A refused autoplay keeps the
+     video on screen with its poster frame, and we try again on the first interaction. */
+  function broken(){if(v.dataset.dead)return;v.dataset.dead='1';if(still)still.classList.add('on');v.classList.add('off');try{v.pause();}catch(e){}}
+  function go(){if(v.dataset.dead||!v.paused)return;var p=v.play();if(p&&p.catch)p.catch(function(){});}
   v.addEventListener('loadeddata',go);
-  v.addEventListener('error',fallback);
+  v.addEventListener('error',broken);
   v.addEventListener('playing',function(){if(still)still.classList.remove('on');v.classList.remove('off');});
+  ['pointerdown','keydown','touchstart','scroll'].forEach(function(ev){window.addEventListener(ev,go,{passive:true});});
   var src=v.getAttribute('data-src');
   if(src&&!v.getAttribute('src')){v.setAttribute('src',src);if(v.load)v.load();}
   go();

@@ -569,10 +569,10 @@ nav.top a.sec{display:none}
 @keyframes sceneFloat{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,-9px,0)}}
 @keyframes sceneGlow{from{opacity:.55;transform:translate(-50%,-50%) scale(.95)}to{opacity:.95;transform:translate(-50%,-50%) scale(1.06)}}
 @media(prefers-reduced-motion:reduce){
+  /* Decorative motion only. The hero clip still plays: it is the product shot,
+     not an animation, and hiding it here left desktop users staring at a still. */
   .scene-cut,.scene-glow{animation:none}
   .scene-art,.scene-subject,.scene-glow{translate:none}
-  .scene-cut.is-video{display:none}
-  .scene-still{display:block}
 }
 html[data-theme="light"] .scene{border-color:rgba(156,111,20,.34);box-shadow:0 26px 54px -26px rgba(23,34,63,.45)}
 
