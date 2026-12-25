@@ -395,10 +395,10 @@ nav.top a.sec{display:none}
 .tour-empty{display:flex;align-items:center;justify-content:center;color:#cbd5f5;font-size:14px;padding:16px;text-align:center}
 
 /* ---- support widget ---- */
-.sup{position:fixed;inset-inline-start:14px;bottom:16px;z-index:60;font-size:15px}
+.sup{position:fixed;left:12px;right:auto;bottom:14px;z-index:60;font-size:15px}
 .sup-btn{width:48px;height:48px;border-radius:50%;border:0;background:var(--gold);color:#0F1F4A;font-weight:800;font-size:22px;box-shadow:0 8px 22px rgba(0,0,0,.35);cursor:pointer}
 .sup-btn.on{background:var(--navy);color:#fff}
-.sup-panel{position:absolute;inset-inline-start:0;bottom:58px;width:min(88vw,320px);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 18px 40px rgba(0,0,0,.4)}
+.sup-panel{position:absolute;left:0;right:auto;bottom:58px;width:min(88vw,320px);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 18px 40px rgba(0,0,0,.4)}
 .sup-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .sup-head span{font-size:12px;color:var(--muted)}
 .sup-x{margin-inline-start:auto;border:0;background:transparent;color:var(--muted);font-size:22px;line-height:1;cursor:pointer}
