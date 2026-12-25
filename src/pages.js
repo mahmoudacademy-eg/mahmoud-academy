@@ -379,7 +379,9 @@ ${s.band1_file_id ? `<section class="band rv" id="books">
   </div>
 </section>` : landing.artBand({
   id: 'books',
-  art: 'books',
+  image: '/assets/band-books.png',
+  w: 1200, h: 1500,
+  alt: 'كتب التاريخ والجغرافيا والدراسات الاجتماعية مع بوصلة قديمة',
   eyebrow: 'كتب المايسترو',
   title: 'الحق اشتري كتب المايسترو محمود حمدي',
   text: 'مذكرات وملازم جاهزة، نسخة PDF تفتح في حسابك على طول أو نسخة مطبوعة تستلمها في الحصة.',
@@ -414,7 +416,9 @@ ${s.band2_file_id ? `<section class="band rv" id="notes">
   </div>
 </section>` : landing.artBand({
   id: 'notes',
-  art: 'paper',
+  image: '/assets/band-notes.png',
+  w: 1240, h: 1500,
+  alt: 'خريطة قديمة ومخطوطات ورقية',
   eyebrow: 'مذكرات ومطويات',
   title: 'المذكرات والمطويات جاهزة قبل الامتحان',
   text: 'مطوية مراجعة لكل درس، ملخص في صفحة واحدة، وأسئلة الوزارة محلولة.',

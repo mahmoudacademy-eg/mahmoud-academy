@@ -99,21 +99,13 @@ function aboutPortrait(o) {
     </div>`;
 }
 
-/* A band whose visual side is drawn in the page instead of being a cropped photo. */
+/* A band whose visual side is one of his own panel images, shown at native size
+   with the warm glow behind it and nothing else in the visual column. */
 function artBand(o) {
-  const art =
-    o.art === 'books'
-      ? `<div class="ba-books" aria-hidden="true">
-          <span class="bk b1"><i></i></span><span class="bk b2"><i></i></span><span class="bk b3"><i></i></span>
-          <span class="bk b4"><i></i></span><span class="shelf"></span>
-        </div>`
-      : `<div class="ba-paper" aria-hidden="true">
-          <span class="sh s1"></span><span class="sh s2"></span><span class="sh s3"></span>
-        </div>`;
-  return `<section class="band band-art rv" id="${esc(o.id)}">
+  return `<section class="band band-still rv" id="${esc(o.id)}">
   <div class="band-visual" data-parallax>
     <span class="bv-glow" aria-hidden="true"></span>
-    ${art}
+    <img class="band-art-img" src="${esc(o.image)}" width="${o.w}" height="${o.h}" alt="${esc(o.alt || '')}" loading="lazy" decoding="async">
   </div>
   <div class="band-copy">
     <p class="eyebrow2">${esc(o.eyebrow)}</p>
