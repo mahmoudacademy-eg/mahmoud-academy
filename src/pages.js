@@ -3,6 +3,7 @@ const { hashPassword, verifyPassword, setSessionCookie, clearSessionCookie, sign
 const ui = require('./ui');
 
 const { esc, GRADES, fmtDate, money, layout, field, pill } = ui;
+const landing = require('./landing');
 
 function clean(v, max) {
   return String(v == null ? '' : v).trim().slice(0, max || 500);
@@ -275,6 +276,11 @@ async function home(req, res, next) {
       .join('');
 
     const poster = s.poster_file_id ? '/file/' + s.poster_file_id : '/assets/poster.jpg';
+    // If the owner uploads a poster of his own from the panel, show that; otherwise the
+    // hero is the built key-art scene with the cut-out photo on it.
+    const heroVisual = s.poster_file_id
+      ? `<div class="poster-wrap"><img class="poster" src="${esc(poster)}" alt="بوستر المايسترو محمود حمدي — التاريخ والجغرافيا والدراسات الاجتماعية" width="853" height="1280" fetchpriority="high" decoding="async"></div>`
+      : landing.heroVisual(s);
     const chips = String(s.chips_items || '')
       .split('\n')
       .map(function (c) { return c.trim(); })
@@ -294,9 +300,7 @@ async function home(req, res, next) {
 
     const body = `
 <section class="hero hero-poster">
-  <div class="poster-wrap">
-    <img class="poster" src="${esc(poster)}" alt="بوستر المايسترو محمود حمدي — التاريخ والجغرافيا والدراسات الاجتماعية" width="853" height="1280" fetchpriority="high" decoding="async">
-  </div>
+  ${heroVisual}
   <div class="hero-copy">
     <p class="eyebrow">منصة تعليمية · تاريخ وجغرافيا ودراسات اجتماعية</p>
     <h1>${esc(s.hero_title)}</h1>
@@ -365,15 +369,23 @@ async function home(req, res, next) {
   <div class="unit-grid">${unitCards || '<div class="card"><p class="muted">الدروس بتتضاف قريب.</p></div>'}</div>
 </section>
 
-${band1 ? `<section class="band rv" id="books">
-  <img class="${band1Crop.trim()}" src="${esc(band1)}" alt="كتب المايسترو محمود حمدي" loading="lazy">
+${s.band1_file_id ? `<section class="band rv" id="books">
+  <img src="${esc(band1)}" alt="كتب المايسترو محمود حمدي" loading="lazy">
   <div class="band-copy">
     <p class="eyebrow2">كتب المايسترو</p>
     <h2>الحق اشتري كتب المايسترو محمود حمدي</h2>
     <p class="small">مذكرات وملازم جاهزة، نسخة PDF تفتح في حسابك على طول أو نسخة مطبوعة تستلمها في الحصة.</p>
     <a class="btn" href="/store">شوف الكتب والمذكرات</a>
   </div>
-</section>` : ''}
+</section>` : landing.artBand({
+  id: 'books',
+  art: 'books',
+  eyebrow: 'كتب المايسترو',
+  title: 'الحق اشتري كتب المايسترو محمود حمدي',
+  text: 'مذكرات وملازم جاهزة، نسخة PDF تفتح في حسابك على طول أو نسخة مطبوعة تستلمها في الحصة.',
+  cta: 'شوف الكتب والمذكرات',
+  href: '/store'
+})}
 
 ${shop.length ? `<section class="sec-block rv" id="store">
   <p class="eyebrow2">المتجر</p>
@@ -392,15 +404,24 @@ ${shop.length ? `<section class="sec-block rv" id="store">
     .join('')}</div>
 </section>` : ''}
 
-${band2 ? `<section class="band rv" id="notes">
-  <img class="${band2Crop.trim()}" src="${esc(band2)}" alt="مذكرات ومطويات المراجعة" loading="lazy">
+${s.band2_file_id ? `<section class="band rv" id="notes">
+  <img src="${esc(band2)}" alt="مذكرات ومطويات المراجعة" loading="lazy">
   <div class="band-copy">
     <p class="eyebrow2">مذكرات ومطويات</p>
     <h2>المذكرات والمطويات جاهزة قبل الامتحان</h2>
     <p class="small">مطوية مراجعة لكل درس، ملخص في صفحة واحدة، وأسئلة الوزارة محلولة.</p>
     <a class="btn ghost" href="/store">اطلب المذكرة</a>
   </div>
-</section>` : ''}
+</section>` : landing.artBand({
+  id: 'notes',
+  art: 'paper',
+  eyebrow: 'مذكرات ومطويات',
+  title: 'المذكرات والمطويات جاهزة قبل الامتحان',
+  text: 'مطوية مراجعة لكل درس، ملخص في صفحة واحدة، وأسئلة الوزارة محلولة.',
+  cta: 'اطلب المذكرة',
+  href: '/store',
+  ghost: true
+})}
 
 <section class="sec-block rv">
   <p class="eyebrow2">الطريقة</p>
@@ -422,15 +443,20 @@ ${band2 ? `<section class="band rv" id="notes">
   </div>
 </section>
 
-<section class="sec-block rv">
+<section class="sec-block rv" id="about">
   <p class="eyebrow2">عن المستر</p>
   <h2>نبذة عني</h2>
-  <div class="card"><p>${esc(s.about)}</p></div>
-  <div class="feat">
-    <div>فيديو لكل درس</div>
-    <div>مطوية PDF للتحميل</div>
-    <div>اختبار فوري بدرجة</div>
-    <div>متابعة ولي الأمر</div>
+  <div class="about-grid">
+    ${landing.aboutPortrait()}
+    <div class="about-body">
+      <div class="card"><p>${esc(s.about)}</p></div>
+      <div class="feat">
+        <div>فيديو لكل درس</div>
+        <div>مطوية PDF للتحميل</div>
+        <div>اختبار فوري بدرجة</div>
+        <div>متابعة ولي الأمر</div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -485,6 +511,35 @@ ${band2 ? `<section class="band rv" id="notes">
 })();
 </script>`;
 
+    const scenepx = `<script>
+(function(){
+ var els=[].slice.call(document.querySelectorAll('[data-parallax]'));if(!els.length)return;
+ var rm=window.matchMedia('(prefers-reduced-motion: reduce)'),raf=null,live=[];
+ function measure(){
+  live=[];
+  for(var i=0;i<els.length;i++){
+   var r=els[i].getBoundingClientRect();
+   if(r.bottom>-120&&r.top<window.innerHeight+120)live.push([els[i],r]);
+  }
+ }
+ function apply(){
+  raf=null;var vh=window.innerHeight||800;
+  measure();
+  for(var i=0;i<live.length;i++){
+   var el=live[i][0],r=live[i][1];
+   var t=(r.top+r.height/2-vh/2)/vh;
+   if(t>1)t=1;if(t<-1)t=-1;
+   el.style.setProperty('--py',t.toFixed(3));
+  }
+ }
+ function onScroll(){if(rm.matches)return;if(raf===null)raf=requestAnimationFrame(apply);}
+ function reset(){for(var i=0;i<els.length;i++)els[i].style.setProperty('--py','0');}
+ addEventListener('scroll',onScroll,{passive:true});
+ addEventListener('resize',onScroll,{passive:true});
+ if(rm.addEventListener)rm.addEventListener('change',function(){if(rm.matches){if(raf){cancelAnimationFrame(raf);raf=null;}reset();}});
+ if(!rm.matches)onScroll();
+})();
+</script>`;
     const homejs = `<script>
 (function(){var v=document.querySelector('.reel-v');if(!v)return;
  var box=document.querySelector('.reel'),g=document.querySelector('.reel-gif');
@@ -517,7 +572,7 @@ ${band2 ? `<section class="band rv" id="notes">
 })();
 </script>`;
 
-    res.send(layout({ title: 'الرئيسية', user: req.user, active: '/', body: body + parallax + homejs, s, query: req.query }));
+    res.send(layout({ title: 'الرئيسية', user: req.user, active: '/', body: body + parallax + scenepx + homejs, s, query: req.query }));
   } catch (e) {
     next(e);
   }

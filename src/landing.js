@@ -1,0 +1,115 @@
+/* Landing-page set pieces: the hero key-art scene, the composed bands and the about block.
+   Shared by the home page and the local design harness so both stay identical. */
+
+function esc(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/* Backdrop layers: faint world map, wireframe globe, pyramid silhouettes, film grain.
+   All decorative, all aria-hidden, all built in the page rather than pasted from the poster. */
+function sceneArt() {
+  return `<div class="scene-art" aria-hidden="true">
+      <span class="sa-map"></span>
+      <span class="sa-sun"></span>
+      <svg class="sa-globe" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+        <circle cx="100" cy="100" r="97"/>
+        <ellipse cx="100" cy="100" rx="49" ry="97"/>
+        <ellipse cx="100" cy="100" rx="80" ry="97"/>
+        <ellipse cx="100" cy="100" rx="97" ry="34"/>
+        <ellipse cx="100" cy="100" rx="97" ry="68"/>
+        <line x1="3" y1="100" x2="197" y2="100"/>
+        <line x1="100" y1="3" x2="100" y2="197"/>
+      </svg>
+      <span class="sa-haze"></span>
+      <span class="sa-ground"></span>
+      <svg class="sa-pyr" viewBox="0 0 240 100" preserveAspectRatio="none" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="pyrF" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#16295a"/>
+            <stop offset="1" stop-color="#060d20"/>
+          </linearGradient>
+        </defs>
+        <path d="M6 100 L58 26 L114 100 Z" fill="url(#pyrF)"/>
+        <path d="M96 100 L128 62 L162 100 Z" fill="url(#pyrF)"/>
+        <path d="M150 100 L200 40 L240 100 Z" fill="url(#pyrF)"/>
+        <path d="M6 100 L58 26 L114 100" stroke="#E9C46A" stroke-opacity=".30" stroke-width="1"/>
+        <path d="M58 26 L70 100" stroke="#E9C46A" stroke-opacity=".10"/>
+        <path d="M96 100 L128 62 L162 100" stroke="#E9C46A" stroke-opacity=".16"/>
+        <path d="M150 100 L200 40 L240 100" stroke="#E9C46A" stroke-opacity=".26" stroke-width="1"/>
+        <path d="M200 40 L212 100" stroke="#E9C46A" stroke-opacity=".09"/>
+      </svg>
+      <span class="sa-grain"></span>
+    </div>`;
+}
+
+/* The subject slot. A still cut-out today; the same slot takes a video later
+   (hero_video_file_id in site settings) with no layout change. */
+function subject(o) {
+  const alt = esc(o.alt || 'المايسترو محمود حمدي');
+  if (o.video) {
+    return `<div class="scene-subject">
+      <video class="scene-cut is-video" src="${esc(o.video)}" poster="${esc(o.poster || '')}" autoplay muted loop playsinline preload="metadata" aria-label="${alt}"></video>
+    </div>`;
+  }
+  return `<div class="scene-subject">
+      <picture>
+        <source srcset="${esc(o.webp)}" type="image/webp">
+        <img class="scene-cut" src="${esc(o.png)}" alt="${alt}" width="${o.w || 860}" height="${o.h || 1090}" ${o.priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">
+      </picture>
+    </div>`;
+}
+
+/* Hero visual: the key-art panel with the cut-out on it. */
+function heroVisual(s) {
+  const video = s.hero_video_file_id ? '/file/' + s.hero_video_file_id : '';
+  return `<div class="scene hero-scene" data-parallax>
+    ${sceneArt()}
+    <span class="scene-glow" aria-hidden="true"></span>
+    <span class="scene-ground" aria-hidden="true"></span>
+    ${subject({ webp: '/assets/hero-cut.webp', png: '/assets/hero-cut.png', video, alt: 'المايسترو محمود حمدي', w: 860, h: 1090, priority: true })}
+    <span class="scene-vignette" aria-hidden="true"></span>
+  </div>`;
+}
+
+/* Soft portrait for the about block: no card, no rectangle, edges melt into the page. */
+function aboutPortrait() {
+  return `<div class="about-portrait" data-parallax>
+      <span class="scene-glow" aria-hidden="true"></span>
+      <span class="scene-ground" aria-hidden="true"></span>
+      <picture>
+        <source srcset="/assets/portrait-cut.webp" type="image/webp">
+        <img class="about-cut" src="/assets/portrait-cut.png" alt="المايسترو محمود حمدي" width="760" height="1045" loading="lazy" decoding="async">
+      </picture>
+    </div>`;
+}
+
+/* A band whose visual side is drawn in the page instead of being a cropped photo. */
+function artBand(o) {
+  const art =
+    o.art === 'books'
+      ? `<div class="ba-books" aria-hidden="true">
+          <span class="bk b1"><i></i></span><span class="bk b2"><i></i></span><span class="bk b3"><i></i></span>
+          <span class="bk b4"><i></i></span><span class="shelf"></span>
+        </div>`
+      : `<div class="ba-paper" aria-hidden="true">
+          <span class="sh s1"></span><span class="sh s2"></span><span class="sh s3"></span>
+        </div>`;
+  return `<section class="band band-art rv" id="${esc(o.id)}">
+  <div class="band-visual" data-parallax>
+    <span class="bv-glow" aria-hidden="true"></span>
+    ${art}
+  </div>
+  <div class="band-copy">
+    <p class="eyebrow2">${esc(o.eyebrow)}</p>
+    <h2>${esc(o.title)}</h2>
+    <p class="small">${esc(o.text)}</p>
+    <a class="btn${o.ghost ? ' ghost' : ''}" href="${esc(o.href)}">${esc(o.cta)}</a>
+  </div>
+</section>`;
+}
+
+module.exports = { sceneArt, subject, heroVisual, aboutPortrait, artBand, esc };
