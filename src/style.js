@@ -602,13 +602,13 @@ html[data-theme="light"] .about-portrait .scene-ground,html[data-theme="light"] 
 .band.band-still{display:grid;gap:14px;margin:34px 0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
 .band.band-still::after{display:none}
 .band-still .band-visual{position:relative;overflow:hidden;border-radius:var(--r-lg);border:1px solid var(--line);
-  display:flex;align-items:center;justify-content:center;min-height:0;padding:16px 12px 20px;
+  display:flex;align-items:center;justify-content:center;min-height:0;padding:14px 10px 18px;
   background:radial-gradient(115% 85% at 50% 10%,#17244e 0%,#0c1433 52%,#070d20 100%)}
 .band-still .bv-glow{position:absolute;left:50%;top:26%;width:72%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
   background:radial-gradient(circle,rgba(233,196,106,.34),rgba(233,196,106,.08) 45%,rgba(233,196,106,0) 70%);filter:blur(14px);pointer-events:none}
 .band-still .bv-warm{position:absolute;inset:auto 0 0 0;height:48%;pointer-events:none;
   background:linear-gradient(to top,rgba(126,82,22,.30),rgba(126,82,22,0))}
-.band-still .band-art-img{position:relative;z-index:1;display:block;width:auto;max-width:100%;height:auto;max-height:460px}
+.band-still .band-art-img{position:relative;z-index:1;display:block;width:100%;max-width:100%;height:auto;object-fit:contain}
 .band-still .band-copy{position:static;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:24px 20px;color:var(--ink)}
 .band-still .band-copy,.band-still .band-copy h2{color:var(--ink)}
 .band-still .band-copy .small{color:var(--mute)}
@@ -617,8 +617,7 @@ html[data-theme="light"] .about-portrait .scene-ground,html[data-theme="light"] 
 .band-still .band-copy .btn{width:auto}
 @media(min-width:1000px){
   .band.band-still{grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:26px;align-items:center;margin:72px 0}
-  .band-still .band-visual{min-height:420px;padding:24px 0}
-  .band-still .band-art-img{max-height:520px}
+  .band-still .band-visual{min-height:0;padding:18px 0}
   .band-still .band-copy{padding:44px 46px}
   .band-still .band-copy h2{font-size:clamp(26px,2.3vw,34px)}
 }

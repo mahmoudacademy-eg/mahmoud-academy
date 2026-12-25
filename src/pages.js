@@ -380,7 +380,7 @@ ${s.band1_file_id ? `<section class="band rv" id="books">
 </section>` : landing.artBand({
   id: 'books',
   image: '/assets/band-books.png',
-  w: 1200, h: 1500,
+  w: 843, h: 1186,
   alt: 'كتب التاريخ والجغرافيا والدراسات الاجتماعية مع بوصلة قديمة',
   eyebrow: 'كتب المايسترو',
   title: 'الحق اشتري كتب المايسترو محمود حمدي',
@@ -417,7 +417,7 @@ ${s.band2_file_id ? `<section class="band rv" id="notes">
 </section>` : landing.artBand({
   id: 'notes',
   image: '/assets/band-notes.png',
-  w: 1240, h: 1500,
+  w: 909, h: 1079,
   alt: 'خريطة قديمة ومخطوطات ورقية',
   eyebrow: 'مذكرات ومطويات',
   title: 'المذكرات والمطويات جاهزة قبل الامتحان',
