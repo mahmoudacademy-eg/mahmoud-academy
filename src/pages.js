@@ -10,6 +10,13 @@ function clean(v, max) {
 function digits(v) {
   return String(v == null ? '' : v).replace(/[^\d]/g, '');
 }
+function clip(v, n) {
+  const t = String(v == null ? '' : v).trim();
+  if (t.length <= n) return t;
+  const cut = t.slice(0, n);
+  const sp = cut.lastIndexOf(' ');
+  return (sp > n * 0.6 ? cut.slice(0, sp) : cut).trim() + '…';
+}
 
 function videoEmbed(url) {
   const u = String(url || '').trim();
@@ -150,7 +157,7 @@ async function home(req, res, next) {
           .filter((l) => l.unit_id === u.id)
           .map(function (l) {
             return `<li class="lesson-row">
-              <div class="lr-main"><b>${esc(l.title)}</b><span class="small muted">${esc(l.summary).slice(0, 90)}</span></div>
+              <div class="lr-main"><b>${esc(l.title)}</b><span class="small muted">${esc(clip(l.summary, 90))}</span></div>
               <div class="lr-tags">
                 ${l.qs ? '<span class="pill ok">' + ui.ar(l.qs) + ' أسئلة</span>' : ''}
                 ${l.has_pdf ? '<span class="pill warn">PDF</span>' : ''}
