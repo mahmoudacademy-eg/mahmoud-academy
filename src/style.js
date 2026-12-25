@@ -684,4 +684,22 @@ html[data-theme="light"] .about-portrait .scene-ground,html[data-theme="light"] 
 .bigstat b{font-family:var(--fd);font-size:clamp(40px,7vw,58px);line-height:.9;color:var(--gold)}
 .bigstat span{font-size:13.5px;color:var(--mute);line-height:1.6}
 @media(min-width:1000px){.sec-block{margin:72px 0 0}}
+
+/* ---------- real parent messages: chat-bubble cards in the site's own colours ---------- */
+.q-grid{display:grid;gap:16px;margin:16px 0 0;align-items:stretch}
+@media(min-width:560px){.q-grid{grid-template-columns:repeat(2,1fr);grid-auto-rows:1fr}}
+@media(min-width:1200px){.q-grid{grid-template-columns:repeat(4,1fr);gap:18px}}
+.q-card{display:flex;flex-direction:column;height:100%;background:var(--card);border:1px solid var(--line);
+  border-radius:var(--r-lg);padding:16px 16px 15px;box-shadow:var(--sh)}
+.q-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.q-av{width:34px;height:34px;border-radius:50%;background:linear-gradient(180deg,var(--gold),#c99f3e);color:var(--gold-ink);
+  display:grid;place-items:center;font-weight:800;font-size:15px;flex:0 0 auto}
+.q-who{display:flex;flex-direction:column;gap:3px;min-width:0}
+.q-who b{font-size:13.5px;line-height:1.2}
+.q-stars{display:inline-flex;gap:1px;color:var(--gold);font-size:12px;line-height:1;letter-spacing:1px}
+.q-bubble{position:relative;flex:1 1 auto;display:flex;align-items:center;background:var(--card2);
+  border:1px solid var(--line);border-radius:18px;border-start-start-radius:6px;padding:14px 15px;margin-top:4px}
+.q-bubble::before{content:"";position:absolute;top:-7px;inset-inline-start:14px;width:0;height:0;
+  border-inline:7px solid transparent;border-bottom:8px solid var(--card2)}
+.q-bubble p{margin:0;font-size:14.5px;line-height:1.9;color:var(--ink);text-align:start}
 `;

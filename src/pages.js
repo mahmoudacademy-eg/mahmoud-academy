@@ -19,6 +19,13 @@ function clip(v, n) {
   return (sp > n * 0.6 ? cut.slice(0, sp) : cut).trim() + '…';
 }
 
+function starRow(n) {
+  const k = Math.max(0, Math.min(5, Number(n) || 0));
+  let out = '';
+  for (let i = 0; i < 5; i++) out += '★';
+  return '<span class="q-stars" role="img" aria-label="' + ui.ar(k) + ' من ٥">' + out + '</span>';
+}
+
 function videoEmbed(url) {
   const u = String(url || '').trim();
   if (!u) return '';
@@ -205,6 +212,20 @@ async function home(req, res, next) {
         </div>
       </article>`;
     }).join('');
+    /* Real parent messages, kept in src/quotes.js and printed verbatim. Static on
+       purpose: four real messages, no carousel, no animation. */
+    const parentQuotes = require('./quotes');
+    const quoteCards = parentQuotes.map(function (q) {
+      const who = String(q.name || 'ولي أمر');
+      return `<article class="q-card">
+        <div class="q-head">
+          <span class="q-av" aria-hidden="true">${esc(who.slice(0, 1))}</span>
+          <div class="q-who"><b>${esc(who)}</b>${starRow(q.stars)}</div>
+        </div>
+        <div class="q-bubble"><p>${esc(q.text)}</p></div>
+      </article>`;
+    }).join('');
+
     const examCards = lessons.filter(function (l) { return l.qs > 0; }).slice(0, 6).map(function (l) {
       return `<article class="exam-card">
         <h3>${esc(l.title)}</h3>
@@ -408,6 +429,12 @@ ${statDefs.length >= 3 ? `<section class="sec-block rv" id="numbers">
   </div>
   <div class="cat-grid${catCols}" id="catGrid">${catCards || '<p class="cat-empty">الباقات بتتضاف قريب.</p>'}</div>
   <p class="small muted center">الطلب بيوصل للمستر، وبعد تأكيد الدفع بتتفعّل الدروس على طول.</p>
+</section>
+
+<section class="sec-block rv" id="quotes">
+  <p class="eyebrow2">ثقة الأهل</p>
+  <div class="sec-head"><h2>من كلام أولياء الأمور</h2><span class="muted small">رسايل حقيقية من أولياء الأمور</span></div>
+  <div class="q-grid">${quoteCards}</div>
 </section>
 
 <section class="sec-block rv" id="reviews">
