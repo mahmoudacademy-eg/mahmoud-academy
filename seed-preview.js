@@ -76,18 +76,27 @@ const QS = [
       }
     }
   }
-  const lessons = await sql`select id from lessons order by id`;
-  const half = lessons.slice(0, Math.ceil(lessons.length / 2));
+  /* Link each package to its own subject's lessons so a card's lesson count matches
+     what its name and price promise: full term = everything, single subject = its unit. */
+  const unitRows = await sql`select id, title from units order by sort`;
+  const lessonsByUnit = {};
+  for (const u of unitRows) lessonsByUnit[u.id] = await sql`select id from lessons where unit_id = ${u.id} order by sort`;
+  const allLessons = await sql`select id from lessons order by id`;
+  function unitFor(keyword) {
+    const u = unitRows.find(function (x) { return String(x.title).includes(keyword); });
+    return u ? lessonsByUnit[u.id] : [];
+  }
   const PKGS = [
-    { name: 'باقة الترم الأول الكاملة — أولى إعدادي', price: 450, days: 120, tier: 'gold', booklets: true, all: true },
-    { name: 'باقة التاريخ — الترم الأول', price: 200, days: 90, tier: 'silver', booklets: false, all: false },
-    { name: 'باقة الجغرافيا — الترم الأول', price: 200, days: 90, tier: 'silver', booklets: false, all: false },
-    { name: 'باقة الدراسات الاجتماعية — الترم الأول', price: 250, days: 90, tier: 'silver', booklets: false, all: false },
+    { name: 'باقة الترم الأول الكاملة — أولى إعدادي', price: 450, days: 120, tier: 'gold', booklets: true, set: allLessons },
+    { name: 'باقة التاريخ — الترم الأول', price: 200, days: 90, tier: 'silver', booklets: false, set: unitFor('تاريخ') },
+    { name: 'باقة الجغرافيا — الترم الأول', price: 200, days: 90, tier: 'silver', booklets: false, set: unitFor('جغرافيا') },
+    { name: 'باقة الدراسات الاجتماعية — الترم الأول', price: 250, days: 90, tier: 'silver', booklets: false, set: unitFor('دراسات اجتماعية') },
   ];
   for (const p of PKGS) {
     const [row] = await sql`insert into packages (name, price, days, active, tier, includes_booklets)
       values (${p.name}, ${p.price}, ${p.days}, true, ${p.tier}, ${p.booklets}) returning id`;
-    for (const l of (p.all ? lessons : half)) await sql`insert into package_lessons (package_id, lesson_id) values (${row.id}, ${l.id})`;
+    for (const l of p.set) await sql`insert into package_lessons (package_id, lesson_id) values (${row.id}, ${l.id})`;
+    console.log('package ->', p.set.length, 'lessons:', p.name);
   }
   const PRODUCTS = [
     { title: 'مذكرة التاريخ — أولى إعدادي — الترم الأول', price: 60, kind: 'digital', desc: 'مذكرة كاملة للترم الأول، تفتح PDF في حسابك على طول.' },
