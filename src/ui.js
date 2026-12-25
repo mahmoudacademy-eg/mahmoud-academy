@@ -107,7 +107,7 @@ function layout(opts) {
   const logo = s.logo_file_id
     ? '<img src="/file/' + esc(s.logo_file_id) + '" alt="' + esc(s.brand) + '">'
     : '';
-  return (
+  const html =
     '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<title>' + esc(opts.title || '') + ' · ' + esc(s.brand || 'MAHMOUD ACADEMY') + '</title>' +
@@ -129,8 +129,9 @@ function layout(opts) {
     '<div class="small" style="margin-top:6px"><a href="/parent/login">بوابة ولي الأمر</a></div>' +
     '</footer>' +
     '<script>(function(){var b=document.getElementById("themeBtn");if(!b)return;b.onclick=function(){var r=document.documentElement;var light=r.getAttribute("data-theme")==="light";if(light){r.removeAttribute("data-theme");try{localStorage.setItem("ma-theme","dark")}catch(e){}}else{r.setAttribute("data-theme","light");try{localStorage.setItem("ma-theme","light")}catch(e){}}};})();</script>' +
-    '</body></html>'
-  );
+    '</body></html>';
+  if (user && user.role === 'owner' && s.admin_path) return html.split('"/admin').join('"/' + s.admin_path);
+  return html;
 }
 
 function field(label, name, opts) {
