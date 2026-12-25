@@ -4,6 +4,7 @@ const db = require('./db');
 const auth = require('./auth');
 const pages = require('./pages');
 const admin = require('./admin');
+const p2 = require('./phase2');
 const css = require('./style');
 
 const app = express();
@@ -62,6 +63,16 @@ app.post('/parent/login', pages.parentLogin);
 app.get('/parent/claim', pages.parentClaimForm);
 app.post('/parent/claim', pages.parentClaim);
 app.get('/parent', auth.requireRole('parent'), pages.parentHome);
+app.get('/parent/report/:id', p2.reportPage);
+app.post('/parent/request', auth.requireRole('parent'), p2.parentRequest);
+
+/* password recovery */
+app.get('/forgot', p2.forgotForm);
+app.post('/forgot', p2.forgotSubmit);
+app.get('/reset/:token', p2.resetForm);
+app.post('/reset/:token', p2.resetSubmit);
+app.get('/reset-code', p2.resetCodeForm);
+app.post('/reset-code', p2.resetCodeSubmit);
 
 /* admin */
 const owner = auth.requireRole('owner');
@@ -88,8 +99,21 @@ app.get('/admin/students/:id', owner, admin.studentDetail);
 app.post('/admin/students/:id/toggle', owner, admin.studentToggle);
 app.post('/admin/students/:id/grant', owner, admin.studentGrant);
 app.post('/admin/students/:id/unlock', owner, admin.studentUnlock);
-app.get('/admin/settings', owner, admin.settingsPage);
-app.post(
+app.post('/admin/students/:id/evaluation', owner, p2.saveEvaluation);
+app.post('/admin/students/:id/certificate', owner, p2.addCertificate);
+app.post('/admin/students/:id/email', owner, p2.saveStudentEmail);
+app.post('/admin/students/:id/reset', owner, p2.makeReset);
+
+/* attendance, homework, package requests */
+app.get('/admin/attendance', owner, p2.attendancePage);
+app.post('/admin/attendance', owner, p2.attendanceSave);
+app.get('/admin/homework', owner, p2.homeworkPage);
+app.post('/admin/homework', owner, p2.homeworkCreate);
+app.get('/admin/homework/:id', owner, p2.homeworkDetail);
+app.post('/admin/homework/:id', owner, p2.homeworkGradeSave);
+app.get('/admin/requests', owner, p2.requestsPage);
+app.post('/admin/requests/:id/:action', owner, p2.requestDecide);
+app.get('/admin/settings', owner, admin.settingsPage);app.post(
   '/admin/settings',
   owner,
   upload.fields([{ name: 'logo', maxCount: 1 }, { name: 'hero', maxCount: 1 }, { name: 'qr', maxCount: 1 }]),

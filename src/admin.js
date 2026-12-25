@@ -8,6 +8,10 @@ const clean = pages.clean;
 const digits = pages.digits;
 
 function tabs(active) {
+  return require('./phase2').tabs(active);
+}
+
+function tabsOld(active) {
   const items = [
     ['/admin', 'الرئيسية'],
     ['/admin/units', 'الوحدات'],
@@ -640,7 +644,36 @@ async function studentDetail(req, res, next) {
     ${field('الدرس', 'lesson_id', { type: 'select', options: list.map(function (l) { return [l.id, l.title]; }) })}
     <button class="btn sm ghost" type="submit">افتح الدرس للطالب</button>
   </form>
-</div>`;
+</div>
+<div class="card">
+  <h2 style="margin-top:0">الإيميل واستعادة كلمة السر</h2>
+  <form class="stack" method="post" action="/admin/students/${id}/email">
+    ${field('إيميل الطالب (اختياري)', 'email', { type: 'email', dir: 'ltr', value: student.email || '' })}
+    <button class="btn sm" type="submit">حفظ الإيميل</button>
+  </form>
+  <form method="post" action="/admin/students/${id}/reset" style="margin-top:10px">
+    <button class="btn ghost sm" type="submit">طلع كود استعادة كلمة سر</button>
+  </form>
+  <p class="small muted" style="margin-top:6px">الكود يطلعلك في رسالة فوق، واديه للطالب وهو يدخله من صفحة "كود الاستعادة".</p>
+</div>
+<div class="card">
+  <h2 style="margin-top:0">تقييمك للطالب</h2>
+  <form class="stack" method="post" action="/admin/students/${id}/evaluation">
+    ${field('التقييم (بيظهر لولي الأمر)', 'body', { type: 'textarea', rows: 3, placeholder: 'طالب مجتهد، مستواه بيتحسن، محتاج يركز في...' })}
+    <button class="btn sm" type="submit">حفظ التقييم</button>
+  </form>
+</div>
+<div class="card">
+  <h2 style="margin-top:0">شهادة أو جايزة</h2>
+  <form class="stack" method="post" action="/admin/students/${id}/certificate">
+    ${field('النوع', 'kind', { type: 'select', options: [['certificate', 'شهادة تقدير'], ['prize', 'جايزة']] })}
+    ${field('العنوان', 'title', { required: true, placeholder: 'شهادة إتمام الوحدة الثانية' })}
+    ${field('ملاحظة', 'note', {})}
+    ${field('التاريخ', 'awarded_on', { type: 'date' })}
+    <button class="btn sm" type="submit">إصدار</button>
+  </form>
+</div>
+${await require('./phase2').studentExtrasHtml(id)}`;
     await render(req, res, { title: student.name, active: '/admin/students', body });
   } catch (e) {
     next(e);
@@ -733,6 +766,13 @@ async function settingsPage(req, res, next) {
       ${field('الدهبي', 'color_gold', { value: s.color_gold, dir: 'ltr' })}
     </div>
   </div>
+  <div class="card">
+    <h2 style="margin-top:0">الدفع</h2>
+    <p class="small muted">الأرقام دي بتظهر لولي الأمر لما يطلب باقة، وهو بيحوّلك ويستنى تأكيدك.</p>
+    ${field('رقم إنستاباي', 'instapay', { value: s.instapay, dir: 'ltr', placeholder: '01000000000 أو your@instapay' })}
+    ${field('رقم فودافون كاش', 'vodafone_cash', { value: s.vodafone_cash, dir: 'ltr' })}
+    ${field('ملاحظات الدفع', 'payment_notes', { type: 'textarea', rows: 2, value: s.payment_notes, hint: 'مثال: ابعت صورة التحويل على واتساب وبعدها الباقة تتفعّل' })}
+  </div>
   <button class="btn block" type="submit">حفظ الإعدادات</button>
 </form>`;
     await render(req, res, { title: 'الإعدادات', active: '/admin/settings', body });
@@ -744,7 +784,7 @@ async function settingsPage(req, res, next) {
 async function settingsSave(req, res, next) {
   try {
     const patch = {};
-    ['brand', 'brand_sub', 'hero_title', 'hero_sub', 'hero_note', 'about', 'phone', 'whatsapp', 'color_navy', 'color_gold'].forEach(function (k) {
+    ['brand', 'brand_sub', 'hero_title', 'hero_sub', 'hero_note', 'about', 'phone', 'whatsapp', 'color_navy', 'color_gold', 'instapay', 'vodafone_cash', 'payment_notes'].forEach(function (k) {
       if (req.body[k] != null) patch[k] = clean(req.body[k], 1200);
     });
     const files = req.files || {};

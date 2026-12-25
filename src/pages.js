@@ -209,6 +209,7 @@ async function signupForm(req, res, next) {
     ${field('الاسم بالكامل', 'name', { required: true, placeholder: 'مثال: يوسف أحمد علي' })}
     ${field('رقم تليفون الطالب', 'phone', { required: true, dir: 'ltr', placeholder: '01xxxxxxxxx' })}
     ${field('رقم تليفون ولي الأمر', 'parent_phone', { required: true, dir: 'ltr', placeholder: '01xxxxxxxxx' })}
+    ${field('إيميلك (اختياري)', 'email', { type: 'email', dir: 'ltr', hint: 'لو كتبته، تقدر تستعيد كلمة السر لو نسيتها' })}
     ${field('الصف', 'grade', { type: 'select', value: preset, options: GRADES })}
     ${field('كلمة السر', 'password', { type: 'password', required: true, hint: '٦ حروف أو أرقام على الأقل' })}
     ${field('كلمة السر مرة تانية', 'password2', { type: 'password', required: true })}
@@ -229,6 +230,7 @@ async function signup(req, res, next) {
     const parentPhone = digits(req.body.parent_phone).slice(0, 15);
     const grade = clean(req.body.grade, 60);
     const password = String(req.body.password || '');
+    const email = clean(req.body.email, 120).toLowerCase();
     const s = await db.getSettings();
     const fail = async (msg) => {
       const body = `<div class="card"><h1>إنشاء حساب جديد</h1><div class="flash err">${esc(msg)}</div><p><a href="/signup">رجوع للفورم</a></p></div>`;
@@ -240,12 +242,17 @@ async function signup(req, res, next) {
     if (GRADES.indexOf(grade) < 0) return fail('اختار الصف');
     if (password.length < 6) return fail('كلمة السر لازم ٦ حروف على الأقل');
     if (password !== String(req.body.password2 || '')) return fail('كلمتين السر مش زي بعض');
+    if (email) {
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail('الإيميل مش صح');
+      const clash = await db.one('select id from users where lower(email) = $1', [email]);
+      if (clash) return fail('الإيميل ده مستخدم في حساب تاني');
+    }
     const exists = await db.one('select id from users where phone = $1 and role = $2', [phone, 'student']);
     if (exists) return fail('الرقم ده متسجل قبل كده. جرّب تدخل بحسابك');
     const row = await db.one(
-      `insert into users (role, name, phone, grade, parent_phone, password_hash)
-       values ('student', $1, $2, $3, $4, $5) returning id, role`,
-      [name, phone, grade, parentPhone, hashPassword(password)]
+      `insert into users (role, name, phone, grade, parent_phone, email, password_hash)
+       values ('student', $1, $2, $3, $4, $5, $6) returning id, role`,
+      [name, phone, grade, parentPhone, email || null, hashPassword(password)]
     );
     setSessionCookie(res, row);
     res.redirect('/app?ok=' + encodeURIComponent('تم إنشاء الحساب. أهلاً بيك يا ' + name));
@@ -265,7 +272,8 @@ async function loginForm(req, res, next) {
     ${field('كلمة السر', 'password', { type: 'password', required: true })}
     <button class="btn block" type="submit">دخول</button>
   </form>
-  <p class="small muted" style="margin-top:12px">مالكش حساب؟ <a href="/signup">سجّل جديد</a> · <a href="/parent/login">ولي أمر</a> · <a href="/owner/login">المدرس</a></p>
+  <p class="small muted" style="margin-top:12px"><a href="/forgot">نسيت كلمة السر؟</a></p>
+  <p class="small muted">مالكش حساب؟ <a href="/signup">سجّل جديد</a> · <a href="/parent/login">ولي أمر</a> · <a href="/owner/login">المدرس</a></p>
 </div>`;
     res.send(layout({ title: 'دخول الطالب', user: req.user, body, s, query: req.query }));
   } catch (e) {
@@ -438,7 +446,8 @@ async function studentHome(req, res, next) {
   </div>
   <div class="navbtns"><a class="btn ghost sm" href="/app/redeem">عندي كود درس</a></div>
 </div>
-${blocks || '<div class="card"><p class="muted">لسه مفيش دروس مضافة.</p></div>'}`;
+${blocks || '<div class="card"><p class="muted">لسه مفيش دروس مضافة.</p></div>'}
+${await require('./phase2').studentExtrasHtml(req.user.id)}`;
 
     res.send(layout({ title: 'دروسي', user: req.user, active: '/app', body, s, query: req.query }));
   } catch (e) {
@@ -645,7 +654,7 @@ async function parentLoginForm(req, res, next) {
     ${field('كلمة السر', 'password', { type: 'password', required: true })}
     <button class="btn block" type="submit">دخول</button>
   </form>
-  <p class="small muted" style="margin-top:12px">أول مرة؟ <a href="/parent/claim">فعّل حساب ولي الأمر</a></p>
+  <p class="small muted" style="margin-top:12px">أول مرة؟ <a href="/parent/claim">فعّل حساب ولي الأمر</a> · <a href="/forgot">نسيت كلمة السر؟</a></p>
 </div>`;
     res.send(layout({ title: 'بوابة ولي الأمر', user: req.user, body, s, query: req.query }));
   } catch (e) {
@@ -678,6 +687,7 @@ async function parentClaimForm(req, res, next) {
   <form class="stack" method="post" action="/parent/claim">
     ${field('رقم تليفون ولي الأمر', 'phone', { required: true, dir: 'ltr' })}
     ${field('رقم تليفون الطالب', 'student_phone', { required: true, dir: 'ltr' })}
+    ${field('إيميلك (اختياري)', 'email', { type: 'email', dir: 'ltr', hint: 'لاستعادة كلمة السر لو نسيتها' })}
     ${field('كلمة السر الجديدة', 'password', { type: 'password', required: true, hint: '٦ حروف أو أرقام على الأقل' })}
     <button class="btn block" type="submit">تفعيل</button>
   </form>
@@ -704,8 +714,8 @@ async function parentClaim(req, res, next) {
     const existing = await db.one("select id from users where phone = $1 and role = 'parent'", [phone]);
     if (existing) return fail('الحساب متفعل قبل كده. ادخل بكلمة السر بتاعتك');
     const row = await db.one(
-      `insert into users (role, name, phone, password_hash) values ('parent', $1, $2, $3) returning id, role`,
-      ['ولي أمر ' + (student.name || ''), phone, hashPassword(password)]
+      `insert into users (role, name, phone, email, password_hash) values ('parent', $1, $2, $3, $4) returning id, role`,
+      ['ولي أمر ' + (student.name || ''), phone, clean(req.body.email, 120).toLowerCase() || null, hashPassword(password)]
     );
     setSessionCookie(res, row);
     res.redirect('/parent?ok=' + encodeURIComponent('تم تفعيل حساب ولي الأمر'));
@@ -722,6 +732,7 @@ async function parentHome(req, res, next) {
       [req.user.phone]
     );
     const blocks = [];
+    const packages = await db.all('select * from packages where active = true order by id');
     for (const child of children) {
       const list = await lessonsFor(child.id);
       const opened = list.filter((l) => l.opened_at);
@@ -734,10 +745,11 @@ async function parentHome(req, res, next) {
           return '<tr><td>' + esc(l.title) + '</td><td>' + status + '</td><td>' + esc(score) + '</td></tr>';
         })
         .join('');
-      blocks.push(`
+      blocks.push(
+        (await require('./phase2').parentChildBlock(child, s, packages)) +
+          `
 <div class="card">
-  <h2 style="margin-top:0">${esc(child.name)}</h2>
-  <p class="muted">${esc(child.grade || '')}${child.active ? '' : ' · الحساب موقوف'}</p>
+  <h2 style="margin-top:0">الدروس والدرجات</h2>
   <div class="stats" style="margin:10px 0">
     <div class="stat"><b>${ui.ar(opened.length)}</b><span>درس فتحه</span></div>
     <div class="stat"><b>${ui.ar(scores.length)}</b><span>امتحان حلّه</span></div>
@@ -745,7 +757,8 @@ async function parentHome(req, res, next) {
     <div class="stat"><b>${ui.ar(list.length)}</b><span>إجمالي الدروس</span></div>
   </div>
   <div class="tblwrap"><table><thead><tr><th>الدرس</th><th>الحالة</th><th>الدرجة</th></tr></thead><tbody>${rows}</tbody></table></div>
-</div>`);
+</div>`
+      );
     }
     const body = `
 <div class="card">

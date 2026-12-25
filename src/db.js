@@ -112,6 +112,75 @@ const SCHEMA = [
     created_at timestamptz not null default now()
   )`,
   `create table if not exists settings (key text primary key, value text not null default '')`,
+  `create table if not exists password_resets (
+    id serial primary key,
+    user_id int not null references users(id) on delete cascade,
+    token text not null unique,
+    code text,
+    expires_at timestamptz not null,
+    used_at timestamptz,
+    created_at timestamptz not null default now()
+  )`,
+  `create table if not exists attendance (
+    id serial primary key,
+    student_id int not null references users(id) on delete cascade,
+    session_date date not null,
+    status text not null default 'present',
+    note text not null default '',
+    created_at timestamptz not null default now(),
+    unique (student_id, session_date)
+  )`,
+  `create table if not exists homework (
+    id serial primary key,
+    lesson_id int references lessons(id) on delete set null,
+    title text not null,
+    details text not null default '',
+    due_date date,
+    created_at timestamptz not null default now()
+  )`,
+  `create table if not exists homework_grades (
+    id serial primary key,
+    homework_id int not null references homework(id) on delete cascade,
+    student_id int not null references users(id) on delete cascade,
+    grade int,
+    note text not null default '',
+    graded_at timestamptz,
+    unique (homework_id, student_id)
+  )`,
+  `create table if not exists evaluations (
+    id serial primary key,
+    student_id int not null references users(id) on delete cascade,
+    body text not null,
+    created_at timestamptz not null default now()
+  )`,
+  `create table if not exists certificates (
+    id serial primary key,
+    student_id int not null references users(id) on delete cascade,
+    kind text not null default 'certificate',
+    title text not null,
+    note text not null default '',
+    awarded_on date not null default current_date,
+    code text not null default '',
+    created_at timestamptz not null default now()
+  )`,
+  `create table if not exists package_requests (
+    id serial primary key,
+    student_id int not null references users(id) on delete cascade,
+    package_id int not null references packages(id) on delete cascade,
+    parent_id int references users(id) on delete set null,
+    status text not null default 'pending',
+    note text not null default '',
+    created_at timestamptz not null default now(),
+    decided_at timestamptz
+  )`,
+  `create index if not exists attendance_student_idx on attendance (student_id)`,
+  `create index if not exists homework_grades_student_idx on homework_grades (student_id)`,
+  `create index if not exists certificates_student_idx on certificates (student_id)`,
+  `create index if not exists evaluations_student_idx on evaluations (student_id)`,
+  `create index if not exists access_student_idx on access (student_id, lesson_id)`,
+  `create index if not exists progress_student_idx on progress (student_id)`,
+  `create index if not exists attempts_student_idx on attempts (student_id, lesson_id)`,
+  `create index if not exists package_requests_status_idx on package_requests (status)`
 ];
 
 let initPromise = null;
@@ -143,6 +212,9 @@ const DEFAULTS = {
   logo_file_id: '',
   hero_file_id: '',
   qr_file_id: '',
+  instapay: '',
+  vodafone_cash: '',
+  payment_notes: '',
 };
 
 async function getSettings() {

@@ -124,4 +124,19 @@ footer img{width:52px;height:52px;border-radius:50%;margin-bottom:6px}
 .list-plain{list-style:none;padding:0;margin:0}
 .list-plain li{padding:9px 0;border-bottom:1px solid rgba(170,179,207,.12);display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
 .list-plain li:last-child{border-bottom:0}
+.report{background:transparent}
+.report-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media print{
+  body{background:#fff;color:#111}
+  .hdr,footer,.tabs,.navbtns,.no-print,.flash{display:none !important}
+  .wrap{max-width:none;padding:0}
+  .card,.stat,.qa,.tblwrap{background:#fff !important;border-color:#bbb !important;box-shadow:none !important;color:#111 !important}
+  h1,h2,h3,th{color:#0F1F4A !important}
+  th{background:#eee !important}
+  td,th{border-color:#ccc !important}
+  .pill{border-color:#999 !important;color:#111 !important;background:#f2f2f2 !important}
+  .stat b{color:#0F1F4A !important}
+  .muted,.small{color:#444 !important}
+  a{color:#0F1F4A !important}
+}
 `;
