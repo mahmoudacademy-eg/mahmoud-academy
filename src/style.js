@@ -125,7 +125,9 @@ footer img{width:52px;height:52px;border-radius:50%;margin-bottom:6px}
 .list-plain li{padding:9px 0;border-bottom:1px solid rgba(170,179,207,.12);display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
 .list-plain li:last-child{border-bottom:0}
 .report{background:transparent}
-.report-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.report-head{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.report table{min-width:0;font-size:13.5px}
+.report th,.report td{padding:7px 6px}
 @media print{
   body{background:#fff;color:#111}
   .hdr,footer,.tabs,.navbtns,.no-print,.flash{display:none !important}

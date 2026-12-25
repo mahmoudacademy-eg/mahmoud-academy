@@ -535,7 +535,7 @@ async function reportPage(req, res, next) {
 <div class="report">
   <div class="report-head">
     <h1>تقرير الطالب</h1>
-    <div class="muted">${esc(s.brand)} · ${esc(fmtDay(today()))}</div>
+    <div class="muted">${esc(s.brand)} · <span dir="ltr">${esc(today())}</span></div>
   </div>
   <div class="card">
     <div class="kv"><span>الاسم</span><span>${esc(child.name)}</span></div>
