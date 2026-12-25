@@ -77,7 +77,10 @@ adminRouter.post('/login', pages.ownerLogin);
 adminRouter.get('/passcode', pages.passcodeForm);
 adminRouter.post('/passcode', pages.passcodeCheck);
 
-adminRouter.get('/', ownerOnly, admin.dashboard);
+adminRouter.get('/', function (req, res, next) {
+  if (!req.user || req.user.role !== 'owner') return res.redirect('/admin/login');
+  return admin.dashboard(req, res, next);
+});
 adminRouter.get('/units', ownerOnly, admin.unitsPage);
 adminRouter.post('/units', ownerOnly, admin.unitCreate);
 adminRouter.post('/units/:id', ownerOnly, admin.unitUpdate);
