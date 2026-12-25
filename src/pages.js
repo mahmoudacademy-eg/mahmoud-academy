@@ -150,6 +150,7 @@ async function home(req, res, next) {
              (select count(*)::int from packages where active = true) as packages,
              (select count(*)::int from questions) as questions,
              (select count(*)::int from users where role = 'student') as students,
+             (select count(*)::int from products where active = true) as products,
              (select count(distinct lesson_id)::int from questions) as exams`);
 
     const shop = await db.all('select id, title, price, kind, cover_file_id, stock from products where active = true order by sort, id limit 4');
@@ -179,10 +180,19 @@ async function home(req, res, next) {
 
     function posterFallback() { return s.poster_file_id ? '/file/' + s.poster_file_id : '/assets/poster.jpg'; }
     const CAT_COVERS = ['/assets/band-reviews.jpg', '/assets/band-pharaoh.jpg', '/assets/band-english.jpg', posterFallback()];
+    /* Exactly one card carries a badge: the full-term gold package, which is the one
+       we actually want people to pick. */
+    const badgeId = (function () {
+      const gold = packages.filter(function (p) { return String(p.tier || '') === 'gold'; });
+      const term = gold.filter(function (p) { return /الترم/.test(String(p.name || '')); });
+      const pick = term[0] || gold[0] || packages[packages.length - 1];
+      return pick ? pick.id : null;
+    })();
+    const catCols = packages.length >= 4 && packages.length % 4 === 0 ? ' cols4' : '';
     const catCards = packages.map(function (p, i) {
       const gold = String(p.tier || '') === 'gold';
       const cover = CAT_COVERS[i % CAT_COVERS.length];
-      const badge = gold ? '<span class="cat-badge">الأكثر طلبًا</span>' : '';
+      const badge = p.id === badgeId ? '<span class="cat-badge">الأكثر طلبًا</span>' : '';
       return `<article class="cat-card" data-tier="${gold ? 'gold' : 'silver'}" data-days="${Number(p.days) || 0}">
         <div class="cat-cover"><img src="${esc(cover)}" alt="${esc(p.name)}" loading="lazy" decoding="async">${badge}</div>
         <div class="cat-body">
@@ -276,14 +286,17 @@ async function home(req, res, next) {
 
     const years = Number(s.years_experience) || 16;
     const examsN = Number(s.exams_count) || totals.exams || 0;
-    const stats = [
-      { n: totals.students, label: 'طالب مسجل' },
-      { n: totals.lessons, label: 'درس' },
-      { n: totals.units, label: 'وحدة' },
-      { n: examsN, label: 'امتحان' },
-      { n: years, label: 'سنة خبرة' },
-    ];
-    const statCards = stats
+    /* A small count makes a new platform look dead, so each figure has a floor and
+       nothing below 2 is ever shown. A tile that cannot clear its floor is dropped. */
+    const statDefs = [
+      { n: years, label: 'سنة خبرة', min: 2 },
+      { n: totals.lessons, label: 'درس على المنصة', min: 8 },
+      { n: totals.questions, label: 'سؤال في بنك الأسئلة', min: 20 },
+      { n: totals.products, label: 'مذكرة ومراجعة', min: 3 },
+      { n: totals.units, label: 'وحدة دراسية', min: 3 },
+      { n: totals.students, label: 'طالب مسجل', min: 20 },
+    ].filter(function (d) { return Number(d.n) >= d.min; });
+    const statCards = statDefs
       .map(function (st) {
         return '<div class="stat"><b class="num" data-to="' + Number(st.n) + '">٠</b><span>' + esc(st.label) + '</span></div>';
       })
@@ -369,11 +382,11 @@ async function home(req, res, next) {
   </div>
 </section>
 
-<section class="sec-block rv" id="numbers">
+${statDefs.length >= 3 ? `<section class="sec-block rv" id="numbers">
   <p class="eyebrow2">أرقام</p>
   <div class="sec-head"><h2>المنصة في أرقام</h2><span class="muted small">بتتحدث لوحدها</span></div>
   <div class="numstrip">${statCards}</div>
-</section>
+</section>` : ''}
 
 <section class="sec-block rv" id="why">
   <p class="eyebrow2">ليه أنا</p>
@@ -393,7 +406,7 @@ async function home(req, res, next) {
     <button class="chip" type="button" data-f="90">٩٠ يوم</button>
     <button class="chip" type="button" data-f="120">١٢٠ يوم</button>
   </div>
-  <div class="cat-grid" id="catGrid">${catCards || '<p class="cat-empty">الباقات بتتضاف قريب.</p>'}</div>
+  <div class="cat-grid${catCols}" id="catGrid">${catCards || '<p class="cat-empty">الباقات بتتضاف قريب.</p>'}</div>
   <p class="small muted center">الطلب بيوصل للمستر، وبعد تأكيد الدفع بتتفعّل الدروس على طول.</p>
 </section>
 

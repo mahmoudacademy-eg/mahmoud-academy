@@ -2,18 +2,13 @@ const { neon } = require('@neondatabase/serverless');
 const fs=require('fs');
 const sql = neon(fs.readFileSync('/tmp/dbtest.txt','utf8').trim());
 (async()=>{
- const u = await sql`select id,title,sort from units order by sort`;
- console.log('UNITS', u.length, JSON.stringify(u.map(r=>r.title)));
- const l = await sql`select count(*)::int c from lessons`;
- console.log('lessons', l[0].c);
- const p = await sql`select id,name,price,days,tier from packages where active=true order by price`;
- console.log('PKGS', JSON.stringify(p));
- const pr = await sql`select id,title,price,kind from products where active=true order by sort limit 8`;
- console.log('PRODUCTS', JSON.stringify(pr));
- const lw = await sql`select id,unit_id,title from lessons order by sort limit 12`;
- console.log('LESSONS', JSON.stringify(lw.map(r=>r.title)));
- const s = await sql`select * from settings limit 1`;
- const k=Object.keys(s[0]||{});
- console.log('SETTINGS', k.filter(x=>/years|exams|phone|about|hero|poster|band|reel|why|faq|chips/i.test(x)).join(','));
- console.log('years_experience', s[0].years_experience, 'exams_count', s[0].exams_count);
-})().catch(e=>{console.error('FAIL',e.message)});
+ for(const t of ['units','lessons','questions','products','packages','package_lessons']){
+   const r = await sql`select column_name, data_type, is_nullable from information_schema.columns where table_name=${t} order by ordinal_position`;
+   console.log('==',t, r.map(x=>x.column_name+(x.is_nullable==='NO'?'*':'')).join(', '));
+ }
+ const l = await sql`select * from lessons limit 1`; console.log('LESSON ROW', JSON.stringify(l[0]));
+ const u = await sql`select * from units limit 1`; console.log('UNIT ROW', JSON.stringify(u[0]));
+ const q = await sql`select * from questions limit 1`; console.log('Q ROW', JSON.stringify(q[0]));
+ const p = await sql`select * from products limit 1`; console.log('PROD ROW', JSON.stringify(p[0]));
+ const pk = await sql`select * from packages limit 1`; console.log('PKG ROW', JSON.stringify(pk[0]));
+})().catch(e=>console.error('FAIL',e.message));

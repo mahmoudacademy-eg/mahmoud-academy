@@ -637,14 +637,16 @@ html[data-theme="light"] .about-portrait .scene-ground,html[data-theme="light"] 
 .chip{border:1px solid var(--line);background:var(--card);color:var(--mute);font:inherit;font-size:13px;
   padding:8px 15px;border-radius:999px;white-space:nowrap;cursor:pointer;transition:border-color .18s,color .18s,background .18s}
 .chip.on{border-color:var(--gold);color:var(--gold-ink);background:var(--gold);font-weight:700}
-.cat-grid{display:grid;gap:16px;margin:6px 0 4px}
+.cat-grid{display:grid;gap:16px;margin:6px 0 4px;align-items:stretch}
 @media(min-width:640px){.cat-grid{grid-template-columns:1fr 1fr}}
 @media(min-width:1000px){.cat-grid{grid-template-columns:repeat(3,1fr);gap:20px}}
-.cat-card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);
+@media(min-width:1200px){.cat-grid.cols4{grid-template-columns:repeat(4,1fr);gap:18px}
+  .cat-grid.cols4 .cat-body h3{font-size:15px}.cat-grid.cols4 .cat-foot .btn{padding:8px 12px;font-size:12.5px}}
+.cat-card{display:flex;flex-direction:column;height:100%;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);
   overflow:hidden;box-shadow:var(--sh);transition:transform .2s,border-color .2s}
 @media(hover:hover){.cat-card:hover{transform:translateY(-3px);border-color:var(--line2)}}
 .cat-cover{position:relative;aspect-ratio:16/10;overflow:hidden;background:#0b142e}
-.cat-cover img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block}
+.cat-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block}
 .cat-badge{position:absolute;inset-inline-start:12px;top:12px;background:var(--gold);color:var(--gold-ink);
   font-size:11.5px;font-weight:800;padding:5px 11px;border-radius:999px;letter-spacing:.01em}
 .cat-badge.alt{background:rgba(10,20,48,.82);color:#fff;border:1px solid rgba(233,196,106,.45)}
@@ -673,7 +675,7 @@ html[data-theme="light"] .about-portrait .scene-ground,html[data-theme="light"] 
 .why4 .why .wi{width:38px;height:38px}
 .exams-grid{display:grid;gap:16px;margin:16px 0 0}
 @media(min-width:700px){.exams-grid{grid-template-columns:repeat(3,1fr)}}
-.exam-card{display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--line);
+.exam-card{display:flex;flex-direction:column;height:100%;gap:8px;background:var(--card);border:1px solid var(--line);
   border-radius:var(--r-lg);padding:18px 16px;box-shadow:var(--sh)}
 .exam-card h3{font-size:16px;margin:0;line-height:1.4}
 .exam-card .btn{margin-top:auto;width:100%}
