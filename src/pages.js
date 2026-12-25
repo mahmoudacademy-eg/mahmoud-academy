@@ -811,6 +811,54 @@ ${await require('./phase2').studentExtrasHtml(req.user.id)}`;
 }
 
 
+
+async function bookletsPage(req, res, next) {
+  try {
+    const s = await db.getSettings();
+    const grade = String(req.user.grade || '');
+    const items = await db.all(
+      `select p.*,
+        (select o.id from orders o
+           where o.product_id = p.id and o.status in ('approved','delivered')
+             and (o.buyer_id = $1 or o.student_id = $1)
+           order by o.id desc limit 1) as order_id
+         from products p
+        where p.active = true and p.kind = 'digital' and (p.grade = $2 or p.grade = '')
+        order by p.sort, p.id`,
+      [req.user.id, grade]
+    );
+    const cards = items
+      .map(function (p) {
+        const cover = p.cover_file_id
+          ? '<img src="/file/' + esc(p.cover_file_id) + '" alt="" loading="lazy" decoding="async" width="300" height="380">'
+          : '<div class="bk-ph" aria-hidden="true">' + esc(p.title.slice(0, 2)) + '</div>';
+        const owned = !!p.order_id;
+        return (
+          '<article class="bk">' +
+          '<div class="bk-cover">' + cover + '</div>' +
+          '<div class="bk-body"><h3>' + esc(p.title) + '</h3>' +
+          '<p class="small muted">' + esc(String(p.description || '').slice(0, 110)) + '</p>' +
+          '<div class="bk-foot">' +
+          (owned
+            ? '<a class="btn sm" href="/store/download/' + p.order_id + '">تحميل</a><span class="pill ok">معاك</span>'
+            : '<a class="btn sm" href="/store/' + p.id + '">اشتري · ' + esc(money(p.price)) + '</a>') +
+          '</div></div></article>'
+        );
+      })
+      .join('');
+    const body = `
+<div class="card">
+  <p class="eyebrow2">مذكراتي</p>
+  <h1>الكتب والمذكرات</h1>
+  <p class="muted">كل مذكرات ${esc(grade || 'المرحلة')} في مكان واحد. اللي معاك بيظهر فيه زرار تحميل، والباقي بتشتريه من المتجر.</p>
+</div>
+${items.length ? '<div class="bk-grid">' + cards + '</div>' : '<div class="card"><p class="muted">لسه مفيش مذكرات مضافة للصف ده. المستر بيضيفها قريب.</p></div>'}`;
+    res.send(layout({ title: 'مذكراتي', user: req.user, active: '/app/booklets', body, s, query: req.query }));
+  } catch (e) {
+    next(e);
+  }
+}
+
 async function supportSubmit(req, res, next) {
   try {
     if (!req.user) return res.redirect('/login');
@@ -1186,6 +1234,7 @@ module.exports = {
   home,
   signupForm,
   supportSubmit,
+  bookletsPage,
   tourDismiss,
   signup,
   loginForm,

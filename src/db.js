@@ -212,6 +212,7 @@ const SCHEMA = [
     decided_at timestamptz,
     delivered_at timestamptz
   )`,
+  `alter table products add column if not exists grade text not null default ''`,
   `create index if not exists orders_status_idx on orders (status)`,
   `create index if not exists orders_buyer_idx on orders (buyer_id, student_id)`,
   `alter table attendance add column if not exists lesson_id int references lessons(id) on delete set null`,

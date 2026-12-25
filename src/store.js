@@ -367,6 +367,7 @@ function productForm(p) {
     <div class="row2">
       ${field('السعر (جنيه)', 'price', { type: 'number', min: 0, value: v.price != null ? v.price : 0 })}
       ${field('النوع', 'kind', { type: 'select', options: [['digital', 'منتج رقمي (ملف)'], ['printed', 'نسخة مطبوعة']], value: v.kind || 'digital' })}
+      ${field('الصف', 'grade', { type: 'select', options: [['', 'كل الصفوف']].concat(require('./ui').GRADES), value: v.grade || '', hint: 'لو اخترت صف، المنتج بيظهر في «مذكراتي» عند طلبة الصف ده بس.' })}
     </div>
     <div class="row2">
       ${field('المخزون (للمطبوع، سيبه فاضي = مفتوح)', 'stock', { type: 'number', min: 0, value: v.stock != null ? v.stock : '' })}
@@ -432,6 +433,7 @@ function readProductBody(req) {
     description: clean(req.body.description, 2000),
     price: Math.max(0, Math.round(Number(req.body.price) || 0)),
     kind: req.body.kind === 'printed' ? 'printed' : 'digital',
+    grade: clean(req.body.grade, 60),
     stock: String(req.body.stock || '').trim() === '' ? null : Math.max(0, Math.round(Number(req.body.stock) || 0)),
     active: req.body.active === '0' ? false : true,
   };
@@ -445,9 +447,9 @@ async function productCreate(req, res, next) {
     const cover = files.cover && files.cover[0] ? await saveFile(files.cover[0], true) : null;
     const file = files.file && files.file[0] ? await saveFile(files.file[0], false) : null;
     const row = await db.one(
-      `insert into products (title, description, price, kind, stock, active, cover_file_id, file_id)
-       values ($1,$2,$3,$4,$5,$6,$7,$8) returning id`,
-      [d.title, d.description, d.price, d.kind, d.stock, d.active, cover, file]
+      `insert into products (title, description, price, kind, stock, active, cover_file_id, file_id, grade)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id`,
+      [d.title, d.description, d.price, d.kind, d.stock, d.active, cover, file, d.grade]
     );
     res.redirect('/admin/products/' + row.id + '?ok=' + encodeURIComponent('تم إضافة المنتج'));
   } catch (e) {
@@ -466,8 +468,8 @@ async function productUpdate(req, res, next) {
     const cover = files.cover && files.cover[0] ? await saveFile(files.cover[0], true) : p.cover_file_id;
     const file = files.file && files.file[0] ? await saveFile(files.file[0], false) : p.file_id;
     await db.all(
-      `update products set title=$2, description=$3, price=$4, kind=$5, stock=$6, active=$7, cover_file_id=$8, file_id=$9 where id=$1`,
-      [id, d.title, d.description, d.price, d.kind, d.stock, d.active, cover, file]
+      `update products set title=$2, description=$3, price=$4, kind=$5, stock=$6, active=$7, cover_file_id=$8, file_id=$9, grade=$10 where id=$1`,
+      [id, d.title, d.description, d.price, d.kind, d.stock, d.active, cover, file, d.grade]
     );
     res.redirect('/admin/products/' + id + '?ok=' + encodeURIComponent('تم حفظ التعديلات'));
   } catch (e) {

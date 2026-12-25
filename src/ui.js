@@ -88,6 +88,7 @@ function navFor(user) {
   if (user.role === 'student') {
     return [
       ['/app', 'دروسي'],
+      ['/app/booklets', 'مذكراتي'],
       ['/app/redeem', 'كود درس'],
       ['/store', 'المتجر'],
     ];

@@ -407,4 +407,17 @@ nav.top a.sec{display:none}
 .sup-opt input{accent-color:var(--gold)}
 .sup-form textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:8px;background:transparent;color:inherit;font-family:inherit;font-size:14px}
 .sup-wa{margin-top:8px}
+
+/* ---- booklets ---- */
+.bk-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px}
+@media(min-width:640px){.bk-grid{grid-template-columns:repeat(3,1fr)}}
+.bk{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.bk-cover img{width:100%;height:auto;display:block;aspect-ratio:3/4;object-fit:cover}
+.bk-ph{aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:var(--gold);background:linear-gradient(160deg,rgba(233,196,106,.18),rgba(15,31,74,.5))}
+.bk-body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
+.bk-body h3{font-size:15px;margin:0;line-height:1.45}
+.bk-foot{margin-top:auto;display:flex;align-items:center;gap:6px;padding-top:6px;flex-wrap:wrap}
+
+.wrap{padding-bottom:96px}
+
 `;
