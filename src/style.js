@@ -388,7 +388,9 @@ nav.top a.sec{display:none}
 .reel.fallback .reel-gif{display:block}
 .reel-cap{margin:10px 2px 0;color:var(--muted);font-size:15px;line-height:1.7}
 .reel-cta{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-@media (prefers-reduced-motion:reduce){.reel-v,.reel-gif{display:none}.reel-still{display:block}}
+/* reduced motion stops decorative movement only; the reel clip is the product, so it still plays */
+.reel.broken .reel-v{display:none}
+.reel.broken .reel-still{display:block}
 .unit-grid{display:grid;gap:0}
 .card.narrow{max-width:560px;margin-inline:auto}
 .reel-chips{display:none}

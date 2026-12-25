@@ -546,14 +546,16 @@ ${s.band2_file_id ? `<section class="band rv" id="notes">
 </script>`;
     const homejs = `<script>
 (function(){var v=document.querySelector('.reel-v');if(!v)return;
- var box=document.querySelector('.reel'),g=document.querySelector('.reel-gif');
- function fallback(){if(!g||!box||box.classList.contains('fallback'))return;var s=g.getAttribute('data-src');if(s&&!g.getAttribute('src'))g.src=s;box.classList.add('fallback');}
- function go(){if(v.dataset.done)return;var p=v.play();if(p&&p.catch)p.catch(fallback);}
- v.addEventListener('playing',function(){v.dataset.done='1';});
+ var box=document.querySelector('.reel');
+ /* Same rule as the hero: the still is only for a broken file. A refused autoplay keeps
+    the clip on screen with its poster frame and we try again on the first interaction. */
+ function broken(){if(v.dataset.dead)return;v.dataset.dead='1';if(box)box.classList.add('broken');try{v.pause();}catch(e){}}
+ function go(){if(v.dataset.dead||!v.paused)return;var p=v.play();if(p&&p.catch)p.catch(function(){});}
+ v.addEventListener('playing',function(){if(box)box.classList.remove('broken');});
  v.addEventListener('loadeddata',go);
+ v.addEventListener('error',broken);
+ ['pointerdown','keydown','touchstart','scroll'].forEach(function(ev){window.addEventListener(ev,go,{passive:true});});
  go();
- ['pointerdown','touchstart','keydown','scroll'].forEach(function(ev){window.addEventListener(ev,function(){if(v.paused&&!v.dataset.done)go();},{once:true,passive:true});});
- setTimeout(function(){if(!v.dataset.done&&(v.error||v.readyState<2))fallback();},6000);
 })();
 </script>` + `<script>
 (function(){var els=document.querySelectorAll('.num[data-to]');if(!els.length)return;
