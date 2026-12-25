@@ -83,7 +83,7 @@ async function storePage(req, res, next) {
     const cards = products
       .map(function (p) {
         const soldOut = p.stock != null && Number(p.stock) <= 0;
-        return `<article class="prod">
+        return `<article class="prod rv">
           ${coverImg(p)}
           <div class="prod-body">
             <div class="prod-top"><h3>${esc(p.title)}</h3><div class="price"><b>${price(p.price)}</b><span>جنيه</span></div></div>
@@ -98,7 +98,8 @@ async function storePage(req, res, next) {
     const guest = !req.user;
     const body = `
 <div class="card">
-  <h1>المتجر</h1>
+  <p class="eyebrow2">المتجر</p>
+  <h1>مذكرات وملازم</h1>
   <p class="muted">مطويات ومراجعات وملازم جاهزة للتحميل، ونسخ مطبوعة بتتسلّم في الحصة.</p>
   ${guest ? '<p class="small muted">سجّل دخولك الأول عشان تقدر تطلب.</p><div class="navbtns"><a class="btn sm" href="/login">دخول الطالب</a><a class="btn ghost sm" href="/parent/login">دخول ولي الأمر</a></div>' : '<div class="navbtns"><a class="btn ghost sm" href="/store/orders">طلباتي</a>' + (req.user.role === 'owner' ? '<a class="btn ghost sm" href="/admin/products">إدارة المنتجات</a><a class="btn ghost sm" href="/admin/orders">طلبات المتجر</a>' : '') + '</div>'}
 </div>

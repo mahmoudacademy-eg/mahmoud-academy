@@ -213,19 +213,22 @@ async function home(req, res, next) {
   </div>
 </section>
 
-<section class="sec-block" id="packages">
+<section class="sec-block rv" id="packages">
+  <p class="eyebrow2">الاشتراك</p>
   <div class="sec-head"><h2>الباقات</h2><span class="muted small">اختار الباقة اللي تناسبك</span></div>
   <div class="pkg-grid">${pkgCards || '<div class="card"><p class="muted">الباقات بتتضاف قريب.</p></div>'}</div>
   <p class="small muted center">الطلب بيوصل للمستر، وبعد تأكيد الدفع بتتفعّل الدروس على طول.</p>
 </section>
 
-<section class="sec-block" id="lessons">
+<section class="sec-block rv" id="lessons">
+  <p class="eyebrow2">المحتوى</p>
   <div class="sec-head"><h2>الوحدات والدروس</h2><span class="muted small">${ui.ar(totals.lessons)} درس جاهز</span></div>
   ${unitCards || '<div class="card"><p class="muted">الدروس بتتضاف قريب.</p></div>'}
 </section>
 
-${shop.length ? `<section class="sec-block" id="store">
-  <div class="sec-head"><h2>المتجر</h2><a class="small" href="/store">شوف كل المنتجات</a></div>
+${shop.length ? `<section class="sec-block rv" id="store">
+  <p class="eyebrow2">المتجر</p>
+  <div class="sec-head"><h2>مذكرات وملازم</h2><a class="small" href="/store">شوف كل المنتجات</a></div>
   <div class="prod-grid">${shop
     .map(function (p) {
       return `<article class="prod">
@@ -240,7 +243,8 @@ ${shop.length ? `<section class="sec-block" id="store">
     .join('')}</div>
 </section>` : ''}
 
-<section class="sec-block">
+<section class="sec-block rv">
+  <p class="eyebrow2">الطريقة</p>
   <h2>المنصة بتشتغل إزاي</h2>
   <ol class="steps">
     <li><span class="n">١</span><b>سجّل</b><p class="muted">اكتب اسمك ورقم تليفونك ورقم ولي الأمر واختار صفك.</p></li>
@@ -249,7 +253,8 @@ ${shop.length ? `<section class="sec-block" id="store">
   </ol>
 </section>
 
-<section class="sec-block">
+<section class="sec-block rv">
+  <p class="eyebrow2">عن المستر</p>
   <h2>نبذة عني</h2>
   <div class="card"><p>${esc(s.about)}</p></div>
   <div class="feat">
@@ -260,12 +265,14 @@ ${shop.length ? `<section class="sec-block" id="store">
   </div>
 </section>
 
-<section class="sec-block">
+<section class="sec-block rv">
+  <p class="eyebrow2">أسئلة</p>
   <h2>أسئلة شائعة</h2>
   ${faq}
 </section>
 
-<section class="sec-block" id="contact">
+<section class="sec-block rv" id="contact">
+  <p class="eyebrow2">تواصل</p>
   <h2>تواصل معايا</h2>
   <div class="card inline">
     ${qr}
@@ -575,12 +582,13 @@ async function studentHome(req, res, next) {
             );
           })
           .join('');
-        return '<h2>' + esc(u.title) + '</h2>' + items;
+        return '<div class="rv"><h2>' + esc(u.title) + '</h2>' + items + '</div>';
       })
       .join('');
 
     const body = `
 <div class="card">
+  <p class="eyebrow2">دروسي</p>
   <h1>أهلاً ${esc(req.user.name)}</h1>
   <p class="muted">${esc(req.user.grade || '')} · تليفونك ${esc(req.user.phone || '')}</p>
   <div class="stats" style="margin-top:12px">

@@ -115,7 +115,7 @@ function layout(opts) {
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<title>' + esc(opts.title || '') + ' · ' + esc(s.brand || 'MAHMOUD ACADEMY') + '</title>' +
     '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
-    '<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">' +
+    '<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">' +
     '<link rel="stylesheet" href="/style.css?v=' + CSS_VERSION + '">' +
     '<script>try{var t=localStorage.getItem("ma-theme");if(t==="light")document.documentElement.setAttribute("data-theme","light");}catch(e){}</script>' +
     '<style>:root{--navy:' + esc(navy) + ';--gold:' + esc(gold) + '}</style>' +
@@ -131,6 +131,7 @@ function layout(opts) {
     '<div dir="ltr">' + esc(s.phone || '') + '</div>' +
     '<div class="small" style="margin-top:6px"><a href="/parent/login">بوابة ولي الأمر</a></div>' +
     '</footer>' +
+    '<script>(function(){var els=document.querySelectorAll(".rv");if(!els.length)return;if(!("IntersectionObserver" in window)){for(var i=0;i<els.length;i++)els[i].classList.add("in");return;}var io=new IntersectionObserver(function(en){en.forEach(function(x){if(x.isIntersecting){x.target.classList.add("in");io.unobserve(x.target);}})},{rootMargin:"0px 0px -6% 0px",threshold:.06});for(var j=0;j<els.length;j++){var sib=els[j].parentNode?els[j].parentNode.querySelectorAll(".rv"):[];var idx=Array.prototype.indexOf.call(sib,els[j]);els[j].style.transitionDelay=Math.min(idx,3)*70+"ms";io.observe(els[j]);}})();</script>' +
     '<script>(function(){var a=document.querySelector("nav.top a.on");if(a&&a.scrollIntoView)try{a.scrollIntoView({block:"nearest",inline:"center"})}catch(e){}})();</script>' +
     '<script>(function(){var b=document.getElementById("themeBtn");if(!b)return;b.onclick=function(){var r=document.documentElement;var light=r.getAttribute("data-theme")==="light";if(light){r.removeAttribute("data-theme");try{localStorage.setItem("ma-theme","dark")}catch(e){}}else{r.setAttribute("data-theme","light");try{localStorage.setItem("ma-theme","light")}catch(e){}}};})();</script>' +
     '</body></html>';
