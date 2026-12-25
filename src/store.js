@@ -337,7 +337,15 @@ async function download(req, res, next) {
     if (!o.file_id) return res.status(404).send('الملف مش مرفوع');
     const f = await db.one('select * from files where id = $1', [o.file_id]);
     if (!f) return res.status(404).send('الملف مش موجود');
-    const buf = Buffer.from(f.data_b64, 'base64');
+    let buf = Buffer.from(f.data_b64, 'base64');
+    // every downloaded PDF carries the buyer's name and phone on each page
+    if (/pdf/i.test(String(f.mime || '')) && req.user) {
+      try {
+        buf = await require('./watermark').watermark(buf, req.user.name || '', req.user.phone || '');
+      } catch (e) {
+        console.error('watermark failed', e && e.message);
+      }
+    }
     res.setHeader('Content-Type', f.mime || 'application/octet-stream');
     res.setHeader('Content-Length', buf.length);
     res.setHeader('Cache-Control', 'private, no-store');
