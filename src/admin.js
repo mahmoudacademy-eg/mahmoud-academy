@@ -726,6 +726,18 @@ async function settingsPage(req, res, next) {
     const s = await db.getSettings();
     const body = `
 <h1>إعدادات الموقع</h1>
+<div class="card">
+  <h2 style="margin-top:0">لوحة التحكم المخفية</h2>
+  <p class="small muted">مفيش أي لينك للوحة التحكم في الموقع. العنوان اللي تحت هو بابك انت بس — احفظه في المفضلة.</p>
+  <div class="kv"><span>عنوانك الحالي</span><span dir="ltr">/${esc(s.admin_path || '')}</span></div>
+  <div class="kv"><span>كود الحماية</span><span>${s.admin_passcode_hash ? 'مفعّل' : 'مش مفعّل'}</span></div>
+  <form class="stack" method="post" action="/admin/settings" style="margin-top:10px">
+    ${field('غيّر العنوان (حروف إنجليزي صغيرة وأرقام وشرطات، ٨ على الأقل)', 'admin_path', { value: s.admin_path || '', dir: 'ltr' })}
+    ${field('كود حماية جديد (سيبه فاضي لو مش عايز تغيّره)', 'admin_passcode', { type: 'password', dir: 'ltr', hint: 'لو ظبطته، هيتطلب بعد الإيميل وكلمة السر' })}
+    <label class="opt" style="border:0;padding:0"><input type="checkbox" name="remove_passcode" value="1"><span>شيل كود الحماية</span></label>
+    <button class="btn sm" type="submit">حفظ إعدادات الدخول</button>
+  </form>
+</div>
 <p class="muted">النصوص والألوان والشعار من هنا، من غير كود.</p>
 <form class="stack" method="post" action="/admin/settings" enctype="multipart/form-data">
   <div class="card">
@@ -787,11 +799,30 @@ async function settingsSave(req, res, next) {
     ['brand', 'brand_sub', 'hero_title', 'hero_sub', 'hero_note', 'about', 'phone', 'whatsapp', 'color_navy', 'color_gold', 'instapay', 'vodafone_cash', 'payment_notes'].forEach(function (k) {
       if (req.body[k] != null) patch[k] = clean(req.body[k], 1200);
     });
+    let pathChanged = null;
+    if (req.body.admin_path != null && String(req.body.admin_path).trim()) {
+      const np = String(req.body.admin_path).trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+      if (np.length >= 8) {
+        patch.admin_path = np;
+        pathChanged = np;
+      }
+    }
+    if (req.body.admin_passcode) patch.admin_passcode_hash = hashPassword(String(req.body.admin_passcode).trim().slice(0, 60));
+    if (req.body.remove_passcode === '1') patch.admin_passcode_hash = '';
     const files = req.files || {};
     if (files.logo && files.logo[0]) patch.logo_file_id = await saveFile(files.logo[0], true);
     if (files.hero && files.hero[0]) patch.hero_file_id = await saveFile(files.hero[0], true);
     if (files.qr && files.qr[0]) patch.qr_file_id = await saveFile(files.qr[0], true);
     await db.setSettings(patch);
+    if (pathChanged) {
+      const ui2 = require('./ui');
+      const s2 = await db.getSettings();
+      const body = `<div class="card"><h1>تم تغيير العنوان</h1>
+        <p class="muted">عنوان لوحة التحكم بقى:</p>
+        <p><a class="btn" dir="ltr" href="/${esc(pathChanged)}">/${esc(pathChanged)}</a></p>
+        <p class="small muted">احفظه في المفضلة. اللينك القديم بقى صفحة مش موجودة.</p></div>`;
+      return res.send(ui2.layout({ title: 'تم', user: req.user, body, s: s2 }));
+    }
     res.redirect('/admin/settings?ok=' + encodeURIComponent('تم حفظ الإعدادات'));
   } catch (e) {
     next(e);

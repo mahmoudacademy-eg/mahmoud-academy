@@ -173,6 +173,13 @@ const SCHEMA = [
     created_at timestamptz not null default now(),
     decided_at timestamptz
   )`,
+  `alter table attendance add column if not exists lesson_id int references lessons(id) on delete set null`,
+  `alter table attendance add column if not exists source text not null default 'manual'`,
+  `alter table attendance add column if not exists seen_at timestamptz`,
+  `alter table attendance add column if not exists last_seen timestamptz`,
+  `alter table attendance drop constraint if exists attendance_student_id_session_date_key`,
+  `create unique index if not exists attendance_auto_uq on attendance (student_id, session_date, lesson_id) where lesson_id is not null`,
+  `create unique index if not exists attendance_manual_uq on attendance (student_id, session_date) where lesson_id is null`,
   `create index if not exists attendance_student_idx on attendance (student_id)`,
   `create index if not exists homework_grades_student_idx on homework_grades (student_id)`,
   `create index if not exists certificates_student_idx on certificates (student_id)`,
@@ -215,16 +222,29 @@ const DEFAULTS = {
   instapay: '',
   vodafone_cash: '',
   payment_notes: '',
+  admin_path: '',
+  admin_passcode_hash: '',
 };
 
+let _cache = null;
+let _cacheAt = 0;
+function clearSettingsCache() {
+  _cache = null;
+  _cacheAt = 0;
+}
+
 async function getSettings() {
+  if (_cache && Date.now() - _cacheAt < 15000) return _cache;
   const rows = await all('select key, value from settings');
   const out = Object.assign({}, DEFAULTS);
   for (const r of rows) if (r.value !== null && r.value !== '') out[r.key] = r.value;
+  _cache = out;
+  _cacheAt = Date.now();
   return out;
 }
 
 async function setSettings(obj) {
+  clearSettingsCache();
   const entries = Object.entries(obj);
   for (const [k, v] of entries) {
     await client().query(
@@ -234,4 +254,4 @@ async function setSettings(obj) {
   }
 }
 
-module.exports = { all, one, val, init, getSettings, setSettings, DEFAULTS };
+module.exports = { all, one, val, init, getSettings, setSettings, clearSettingsCache, DEFAULTS };

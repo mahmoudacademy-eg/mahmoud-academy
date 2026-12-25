@@ -62,7 +62,6 @@ function navFor(user) {
       ['/login', 'دخول الطالب'],
       ['/signup', 'حساب جديد'],
       ['/parent/login', 'ولي الأمر'],
-      ['/owner/login', 'المدرس'],
     ];
   }
   if (user.role === 'owner') {
@@ -115,19 +114,22 @@ function layout(opts) {
     '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
     '<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">' +
     '<link rel="stylesheet" href="/style.css?v=' + CSS_VERSION + '">' +
+    '<script>try{var t=localStorage.getItem("ma-theme");if(t==="light")document.documentElement.setAttribute("data-theme","light");}catch(e){}</script>' +
     '<style>:root{--navy:' + esc(navy) + ';--gold:' + esc(gold) + '}</style>' +
     '</head><body>' +
     '<header class="hdr"><div class="in">' +
     '<a class="brand" href="/">' + logo + '<span>' + esc(s.brand || 'MAHMOUD ACADEMY') + '<small>' + esc(s.brand_sub || '') + '</small></span></a>' +
-    '<nav class="top">' + nav + logout + '</nav>' +
+    '<nav class="top">' + nav + logout + '<button class="theme-btn" id="themeBtn" type="button" aria-label="تبديل الوضع">الوضع</button></nav>' +
     '</div></header>' +
     '<main class="wrap">' + flashFrom(opts.query) + (opts.body || '') + '</main>' +
     '<footer>' +
     (s.logo_file_id ? '<img src="/file/' + esc(s.logo_file_id) + '" alt="">' : '') +
     '<div>' + esc(s.brand || 'MAHMOUD ACADEMY') + ' · ' + esc(s.brand_sub || '') + '</div>' +
     '<div dir="ltr">' + esc(s.phone || '') + '</div>' +
-    '<div class="small" style="margin-top:6px"><a href="/owner/login">دخول المدرس</a> · <a href="/parent/login">بوابة ولي الأمر</a></div>' +
-    '</footer></body></html>'
+    '<div class="small" style="margin-top:6px"><a href="/parent/login">بوابة ولي الأمر</a></div>' +
+    '</footer>' +
+    '<script>(function(){var b=document.getElementById("themeBtn");if(!b)return;b.onclick=function(){var r=document.documentElement;var light=r.getAttribute("data-theme")==="light";if(light){r.removeAttribute("data-theme");try{localStorage.setItem("ma-theme","dark")}catch(e){}}else{r.setAttribute("data-theme","light");try{localStorage.setItem("ma-theme","light")}catch(e){}}};})();</script>' +
+    '</body></html>'
   );
 }
 

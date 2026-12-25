@@ -437,7 +437,7 @@ function evalBlock(evals) {
 async function studentExtrasHtml(studentId) {
   const x = await studentExtras(studentId);
   return (
-    '<div class="card"><h2 style="margin-top:0">الحضور والغياب</h2>' + attSummary(x.att) + attList(x.last) + '</div>' +
+    (await require('./phase3').attendanceHtml(studentId)) +
     '<div class="card"><h2 style="margin-top:0">الواجب</h2>' + hwList(x.hw) + '</div>' +
     (x.certs.length ? '<div class="card">' + certList(x.certs) + '</div>' : '')
   );
@@ -475,7 +475,7 @@ async function parentChildBlock(child, s, packages) {
     <a class="btn sm" href="/parent/report/${child.id}">تقرير كامل للطباعة</a>
   </div>
 </div>
-<div class="card"><h2 style="margin-top:0">الحضور والغياب</h2>${attSummary(x.att)}${attList(x.last)}</div>
+${await require('./phase3').attendanceHtml(child.id)}
 <div class="card"><h2 style="margin-top:0">الواجب</h2>${hwList(x.hw)}</div>
 ${evalBlock(x.evals)}
 ${x.certs.length ? '<div class="card">' + certList(x.certs) + '</div>' : ''}
@@ -544,8 +544,7 @@ async function reportPage(req, res, next) {
   </div>
   <div class="card">
     <h2 style="margin-top:0">الحضور</h2>
-    ${attSummary(x.att)}
-    ${attRows ? '<div class="tblwrap"><table><thead><tr><th>التاريخ</th><th>الحالة</th><th>ملاحظة</th></tr></thead><tbody>' + attRows + '</tbody></table></div>' : '<p class="muted small">مفيش حضور مسجل.</p>'}
+    ${await require('./phase3').attendanceHtml(id)}
   </div>
   <div class="card">
     <h2 style="margin-top:0">درجات الامتحانات</h2>

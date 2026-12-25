@@ -1,5 +1,5 @@
 const db = require('./db');
-const { hashPassword, verifyPassword, setSessionCookie, clearSessionCookie } = require('./auth');
+const { hashPassword, verifyPassword, setSessionCookie, clearSessionCookie, signSession, readSession, parseCookies } = require('./auth');
 const ui = require('./ui');
 
 const { esc, GRADES, fmtDate, money, layout, field, pill } = ui;
@@ -69,6 +69,11 @@ async function hasAccess(studentId, lessonId) {
 }
 
 async function recordOpen(studentId, lessonId) {
+  try {
+    await require('./phase3').recordAuto(studentId, lessonId);
+  } catch (e) {
+    console.error('auto attendance failed', e && e.message);
+  }
   await db.all(
     `insert into progress (student_id, lesson_id, opened_at, last_at)
      values ($1,$2,now(),now())
@@ -273,7 +278,7 @@ async function loginForm(req, res, next) {
     <button class="btn block" type="submit">دخول</button>
   </form>
   <p class="small muted" style="margin-top:12px"><a href="/forgot">نسيت كلمة السر؟</a></p>
-  <p class="small muted">مالكش حساب؟ <a href="/signup">سجّل جديد</a> · <a href="/parent/login">ولي أمر</a> · <a href="/owner/login">المدرس</a></p>
+  <p class="small muted">مالكش حساب؟ <a href="/signup">سجّل جديد</a> · <a href="/parent/login">ولي أمر</a></p>
 </div>`;
     res.send(layout({ title: 'دخول الطالب', user: req.user, body, s, query: req.query }));
   } catch (e) {
@@ -303,17 +308,17 @@ async function ownerLoginForm(req, res, next) {
   try {
     const s = await db.getSettings();
     const owner = await db.one("select id from users where role = 'owner' limit 1");
-    if (!owner) return res.redirect('/owner/setup');
+    if (!owner) return res.redirect('/admin/setup');
     const body = `
 <div class="card">
-  <h1>دخول المدرس</h1>
-  <form class="stack" method="post" action="/owner/login">
+  <h1>دخول لوحة التحكم</h1>
+  <form class="stack" method="post" action="/admin/login">
     ${field('الإيميل', 'email', { type: 'email', required: true, dir: 'ltr' })}
     ${field('كلمة السر', 'password', { type: 'password', required: true })}
-    <button class="btn block" type="submit">دخول لوحة التحكم</button>
+    <button class="btn block" type="submit">دخول</button>
   </form>
 </div>`;
-    res.send(layout({ title: 'دخول المدرس', user: req.user, body, s, query: req.query }));
+    res.send(layout({ title: 'دخول لوحة التحكم', user: null, body, s, query: req.query }));
   } catch (e) {
     next(e);
   }
@@ -321,12 +326,56 @@ async function ownerLoginForm(req, res, next) {
 
 async function ownerLogin(req, res, next) {
   try {
+    const s = await db.getSettings();
     const email = clean(req.body.email, 120).toLowerCase();
     const password = String(req.body.password || '');
     const user = await db.one("select * from users where lower(email) = $1 and role = 'owner'", [email]);
     if (!user || !verifyPassword(password, user.password_hash)) {
-      return res.redirect('/owner/login?err=' + encodeURIComponent('الإيميل أو كلمة السر مش صح'));
+      return res.redirect('/admin/login?err=' + encodeURIComponent('الإيميل أو كلمة السر مش صح'));
     }
+    if (s.admin_passcode_hash) {
+      const pending = signSession({ uid: user.id, role: 'owner', exp: Date.now() + 10 * 60 * 1000, stage: 'passcode' });
+      const secure = process.env.VERCEL ? '; Secure' : '';
+      res.setHeader('Set-Cookie', 'ma_pending=' + pending + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=600' + secure);
+      return res.redirect('/admin/passcode');
+    }
+    setSessionCookie(res, user);
+    res.redirect('/admin');
+  } catch (e) {
+    next(e);
+  }
+}
+
+async function passcodeForm(req, res, next) {
+  try {
+    const s = await db.getSettings();
+    const body = `
+<div class="card">
+  <h1>كود الحماية</h1>
+  <p class="muted">اكتب كود الحماية اللي ظبطته للوحة التحكم.</p>
+  <form class="stack" method="post" action="/admin/passcode">
+    ${field('كود الحماية', 'passcode', { type: 'password', required: true, dir: 'ltr' })}
+    <button class="btn block" type="submit">دخول</button>
+  </form>
+</div>`;
+    res.send(layout({ title: 'كود الحماية', user: null, body, s, query: req.query }));
+  } catch (e) {
+    next(e);
+  }
+}
+
+async function passcodeCheck(req, res, next) {
+  try {
+    const s = await db.getSettings();
+    const cookies = parseCookies(req);
+    const pending = readSession(cookies.ma_pending);
+    if (!pending || pending.stage !== 'passcode') return res.redirect('/admin/login');
+    const user = await db.one("select * from users where id = $1 and role = 'owner'", [pending.uid]);
+    if (!user) return res.redirect('/admin/login');
+    if (!verifyPassword(String(req.body.passcode || ''), s.admin_passcode_hash)) {
+      return res.redirect('/admin/passcode?err=' + encodeURIComponent('الكود مش صح'));
+    }
+    res.setHeader('Set-Cookie', 'ma_pending=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
     setSessionCookie(res, user);
     res.redirect('/admin');
   } catch (e) {
@@ -338,12 +387,12 @@ async function setupForm(req, res, next) {
   try {
     const s = await db.getSettings();
     const owner = await db.one("select id from users where role = 'owner' limit 1");
-    if (owner) return res.redirect('/owner/login');
+    if (owner) return res.redirect('/admin/login');
     const body = `
 <div class="card">
   <h1>إعداد حساب المدرس</h1>
   <p class="muted">دي أول مرة المنصة تتفتح. اكتب إيميلك وكلمة السر اللي تفتح بيها لوحة التحكم — مفيش حد غيرك يعرفها.</p>
-  <form class="stack" method="post" action="/owner/setup">
+  <form class="stack" method="post" action="/admin/setup">
     ${field('اسمك', 'name', { required: true, value: 'مستر محمود حمدي' })}
     ${field('الإيميل', 'email', { type: 'email', required: true, dir: 'ltr', placeholder: 'you@example.com' })}
     ${field('كلمة السر', 'password', { type: 'password', required: true, hint: '٨ حروف أو أرقام على الأقل' })}
@@ -361,12 +410,12 @@ async function setup(req, res, next) {
   try {
     const s = await db.getSettings();
     const owner = await db.one("select id from users where role = 'owner' limit 1");
-    if (owner) return res.redirect('/owner/login');
+    if (owner) return res.redirect('/admin/login');
     const name = clean(req.body.name, 80) || 'المدرس';
     const email = clean(req.body.email, 120).toLowerCase();
     const password = String(req.body.password || '');
     const fail = async (msg) => {
-      const body = `<div class="card"><h1>إعداد حساب المدرس</h1><div class="flash err">${esc(msg)}</div><p><a href="/owner/setup">رجوع</a></p></div>`;
+      const body = `<div class="card"><h1>إعداد حساب المدرس</h1><div class="flash err">${esc(msg)}</div><p><a href="/admin/setup">رجوع</a></p></div>`;
       res.status(400).send(layout({ title: 'إعداد الحساب', user: null, body, s }));
     };
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail('اكتب إيميل صحيح');
@@ -385,6 +434,7 @@ async function setup(req, res, next) {
 
 function logout(req, res) {
   clearSessionCookie(res);
+  res.setHeader('Set-Cookie', ['ma_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0', 'ma_pending=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0']);
   res.redirect('/');
 }
 
@@ -808,6 +858,8 @@ module.exports = {
   login,
   ownerLoginForm,
   ownerLogin,
+  passcodeForm,
+  passcodeCheck,
   setupForm,
   setup,
   logout,

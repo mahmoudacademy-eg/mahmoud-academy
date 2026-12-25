@@ -5,6 +5,8 @@ const auth = require('./auth');
 const pages = require('./pages');
 const admin = require('./admin');
 const p2 = require('./phase2');
+const p3 = require('./phase3');
+const lib = require('./lib');
 const css = require('./style');
 
 const app = express();
@@ -36,7 +38,137 @@ app.get('/healthz', function (req, res) {
   res.json({ ok: true });
 });
 
-/* public */
+/* ------------------------------ admin router (hidden) ------------------------------ */
+
+const adminRouter = express.Router();
+let basePath = '';
+adminRouter.use(function (req, res, next) {
+  const send = res.send.bind(res);
+  const redirect = res.redirect.bind(res);
+  res.send = function (body) {
+    if (typeof body === 'string' && basePath) body = body.split('"/admin').join('"' + basePath);
+    return send(body);
+  };
+  res.redirect = function (url) {
+    if (typeof url === 'string' && url.indexOf('/admin') === 0 && basePath) url = basePath + url.slice(6);
+    return redirect(url);
+  };
+  next();
+});
+
+function notFound(res) {
+  res.status(404).send(
+    '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<body style="font-family:system-ui;background:#0a1634;color:#f4f1e6;padding:40px;text-align:center">' +
+      '<h2>الصفحة مش موجودة</h2><p><a style="color:#E9C46A" href="/">ارجع للرئيسية</a></p></body></html>'
+  );
+}
+
+const ownerOnly = function (req, res, next) {
+  if (!req.user) return notFound(res);
+  if (req.user.role !== 'owner') return notFound(res);
+  next();
+};
+
+adminRouter.get('/setup', pages.setupForm);
+adminRouter.post('/setup', pages.setup);
+adminRouter.get('/login', pages.ownerLoginForm);
+adminRouter.post('/login', pages.ownerLogin);
+adminRouter.get('/passcode', pages.passcodeForm);
+adminRouter.post('/passcode', pages.passcodeCheck);
+
+adminRouter.get('/', ownerOnly, admin.dashboard);
+adminRouter.get('/units', ownerOnly, admin.unitsPage);
+adminRouter.post('/units', ownerOnly, admin.unitCreate);
+adminRouter.post('/units/:id', ownerOnly, admin.unitUpdate);
+adminRouter.post('/units/:id/delete', ownerOnly, admin.unitDelete);
+adminRouter.get('/lessons', ownerOnly, admin.lessonsPage);
+adminRouter.get('/lessons/new', ownerOnly, admin.lessonForm);
+adminRouter.post('/lessons', ownerOnly, upload.single('pdf'), admin.lessonCreate);
+adminRouter.get('/lessons/:id', ownerOnly, admin.lessonForm);
+adminRouter.post('/lessons/:id', ownerOnly, upload.single('pdf'), admin.lessonUpdate);
+adminRouter.post('/lessons/:id/delete', ownerOnly, admin.lessonDelete);
+adminRouter.get('/packages', ownerOnly, admin.packagesPage);
+adminRouter.post('/packages', ownerOnly, admin.packageCreate);
+adminRouter.post('/packages/:id', ownerOnly, admin.packageUpdate);
+adminRouter.post('/packages/:id/delete', ownerOnly, admin.packageDelete);
+adminRouter.get('/codes', ownerOnly, admin.codesPage);
+adminRouter.post('/codes', ownerOnly, admin.codeCreate);
+adminRouter.post('/codes/:id/revoke', ownerOnly, admin.codeRevoke);
+adminRouter.get('/students', ownerOnly, admin.studentsPage);
+adminRouter.get('/students/:id', ownerOnly, admin.studentDetail);
+adminRouter.post('/students/:id/toggle', ownerOnly, admin.studentToggle);
+adminRouter.post('/students/:id/grant', ownerOnly, admin.studentGrant);
+adminRouter.post('/students/:id/unlock', ownerOnly, admin.studentUnlock);
+adminRouter.post('/students/:id/evaluation', ownerOnly, p2.saveEvaluation);
+adminRouter.post('/students/:id/certificate', ownerOnly, p2.addCertificate);
+adminRouter.post('/students/:id/email', ownerOnly, p2.saveStudentEmail);
+adminRouter.post('/students/:id/reset', ownerOnly, p2.makeReset);
+adminRouter.get('/attendance', ownerOnly, function (req, res, next) {
+  p3.adminAttendancePage(req, res, next, async function (req2, res2, opts) {
+    const s = await db.getSettings();
+    res2.send(layoutAdmin(req2, opts, s));
+  });
+});
+adminRouter.post('/attendance', ownerOnly, function (req, res, next) {
+  p3.saveManual(req, res, next, basePath);
+});
+adminRouter.post('/attendance/:id/delete', ownerOnly, function (req, res, next) {
+  p3.deleteRow(req, res, next, basePath);
+});
+adminRouter.get('/homework', ownerOnly, p2.homeworkPage);
+adminRouter.post('/homework', ownerOnly, p2.homeworkCreate);
+adminRouter.get('/homework/:id', ownerOnly, p2.homeworkDetail);
+adminRouter.post('/homework/:id', ownerOnly, p2.homeworkGradeSave);
+adminRouter.get('/requests', ownerOnly, p2.requestsPage);
+adminRouter.post('/requests/:id/:action', ownerOnly, p2.requestDecide);
+adminRouter.get('/settings', ownerOnly, admin.settingsPage);
+adminRouter.post(
+  '/settings',
+  ownerOnly,
+  upload.fields([{ name: 'logo', maxCount: 1 }, { name: 'hero', maxCount: 1 }, { name: 'qr', maxCount: 1 }]),
+  admin.settingsSave
+);
+
+function layoutAdmin(req, opts, s) {
+  const ui = require('./ui');
+  const body = p2.tabs(opts.active) + opts.body;
+  return ui.layout({ title: opts.title, user: req.user, active: '/admin', body, s, query: req.query });
+}
+
+async function adminPath() {
+  const s = await db.getSettings();
+  let p = (s.admin_path || '').trim();
+  if (!p) {
+    p = 'p-' + lib.randomCode(12).toLowerCase();
+    await db.setSettings({ admin_path: p });
+    db.clearSettingsCache && db.clearSettingsCache();
+  }
+  return p;
+}
+
+app.use(async function (req, res, next) {
+  try {
+    const p = await adminPath();
+    const prefix = '/' + p;
+    basePath = prefix;
+    if (req.path === prefix) {
+      req.url = '/';
+      return adminRouter(req, res, next);
+    }
+    if (req.path.indexOf(prefix + '/') === 0) {
+      const rest = req.url.slice(prefix.length);
+      req.url = rest.charAt(0) === '/' ? rest : '/' + rest;
+      return adminRouter(req, res, next);
+    }
+    next();
+  } catch (e) {
+    next(e);
+  }
+});
+
+/* ------------------------------ public ------------------------------ */
+
 app.get('/', pages.home);
 app.get('/signup', pages.signupForm);
 app.post('/signup', pages.signup);
@@ -44,20 +176,12 @@ app.get('/login', pages.loginForm);
 app.post('/login', pages.login);
 app.get('/logout', pages.logout);
 
-/* owner */
-app.get('/owner/setup', pages.setupForm);
-app.post('/owner/setup', pages.setup);
-app.get('/owner/login', pages.ownerLoginForm);
-app.post('/owner/login', pages.ownerLogin);
-
-/* student */
 app.get('/app', auth.requireRole('student'), pages.studentHome);
 app.get('/app/redeem', auth.requireRole('student'), pages.redeemForm);
 app.post('/app/redeem', auth.requireRole('student'), pages.redeem);
 app.get('/app/lesson/:id', auth.requireRole('student'), pages.lessonPage);
 app.post('/app/lesson/:id/quiz', auth.requireRole('student'), pages.quizSubmit);
 
-/* parent */
 app.get('/parent/login', pages.parentLoginForm);
 app.post('/parent/login', pages.parentLogin);
 app.get('/parent/claim', pages.parentClaimForm);
@@ -66,7 +190,6 @@ app.get('/parent', auth.requireRole('parent'), pages.parentHome);
 app.get('/parent/report/:id', p2.reportPage);
 app.post('/parent/request', auth.requireRole('parent'), p2.parentRequest);
 
-/* password recovery */
 app.get('/forgot', p2.forgotForm);
 app.post('/forgot', p2.forgotSubmit);
 app.get('/reset/:token', p2.resetForm);
@@ -74,62 +197,11 @@ app.post('/reset/:token', p2.resetSubmit);
 app.get('/reset-code', p2.resetCodeForm);
 app.post('/reset-code', p2.resetCodeSubmit);
 
-/* admin */
-const owner = auth.requireRole('owner');
-app.get('/admin', owner, admin.dashboard);
-app.get('/admin/units', owner, admin.unitsPage);
-app.post('/admin/units', owner, admin.unitCreate);
-app.post('/admin/units/:id', owner, admin.unitUpdate);
-app.post('/admin/units/:id/delete', owner, admin.unitDelete);
-app.get('/admin/lessons', owner, admin.lessonsPage);
-app.get('/admin/lessons/new', owner, admin.lessonForm);
-app.post('/admin/lessons', owner, upload.single('pdf'), admin.lessonCreate);
-app.get('/admin/lessons/:id', owner, admin.lessonForm);
-app.post('/admin/lessons/:id', owner, upload.single('pdf'), admin.lessonUpdate);
-app.post('/admin/lessons/:id/delete', owner, admin.lessonDelete);
-app.get('/admin/packages', owner, admin.packagesPage);
-app.post('/admin/packages', owner, admin.packageCreate);
-app.post('/admin/packages/:id', owner, admin.packageUpdate);
-app.post('/admin/packages/:id/delete', owner, admin.packageDelete);
-app.get('/admin/codes', owner, admin.codesPage);
-app.post('/admin/codes', owner, admin.codeCreate);
-app.post('/admin/codes/:id/revoke', owner, admin.codeRevoke);
-app.get('/admin/students', owner, admin.studentsPage);
-app.get('/admin/students/:id', owner, admin.studentDetail);
-app.post('/admin/students/:id/toggle', owner, admin.studentToggle);
-app.post('/admin/students/:id/grant', owner, admin.studentGrant);
-app.post('/admin/students/:id/unlock', owner, admin.studentUnlock);
-app.post('/admin/students/:id/evaluation', owner, p2.saveEvaluation);
-app.post('/admin/students/:id/certificate', owner, p2.addCertificate);
-app.post('/admin/students/:id/email', owner, p2.saveStudentEmail);
-app.post('/admin/students/:id/reset', owner, p2.makeReset);
-
-/* attendance, homework, package requests */
-app.get('/admin/attendance', owner, p2.attendancePage);
-app.post('/admin/attendance', owner, p2.attendanceSave);
-app.get('/admin/homework', owner, p2.homeworkPage);
-app.post('/admin/homework', owner, p2.homeworkCreate);
-app.get('/admin/homework/:id', owner, p2.homeworkDetail);
-app.post('/admin/homework/:id', owner, p2.homeworkGradeSave);
-app.get('/admin/requests', owner, p2.requestsPage);
-app.post('/admin/requests/:id/:action', owner, p2.requestDecide);
-app.get('/admin/settings', owner, admin.settingsPage);app.post(
-  '/admin/settings',
-  owner,
-  upload.fields([{ name: 'logo', maxCount: 1 }, { name: 'hero', maxCount: 1 }, { name: 'qr', maxCount: 1 }]),
-  admin.settingsSave
-);
-
-/* files */
 app.get('/file/:id', pages.fileRoute);
 
 /* 404 */
 app.use(function (req, res) {
-  res.status(404).send(
-    '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-      '<body style="font-family:system-ui;background:#0a1634;color:#f4f1e6;padding:40px;text-align:center">' +
-      '<h2>الصفحة مش موجودة</h2><p><a style="color:#E9C46A" href="/">ارجع للرئيسية</a></p></body></html>'
-  );
+  notFound(res);
 });
 
 /* errors */
