@@ -112,6 +112,17 @@ const SCHEMA = [
     created_at timestamptz not null default now()
   )`,
   `create table if not exists settings (key text primary key, value text not null default '')`,
+  `create table if not exists support_requests (
+    id serial primary key,
+    user_id int references users(id) on delete set null,
+    role text not null default 'student',
+    name text not null default '',
+    phone text not null default '',
+    topic text not null default '',
+    note text not null default '',
+    created_at timestamptz not null default now()
+  )`,
+  `alter table users add column if not exists tour_dismissed boolean not null default false`,
   `create table if not exists password_resets (
     id serial primary key,
     user_id int not null references users(id) on delete cascade,
@@ -255,6 +266,9 @@ const DEFAULTS = {
   vodafone_cash: '',
   payment_notes: '',
   youtube_url: 'https://www.youtube.com/@Mahmoudhamdypro',
+  tour_video_url: '',
+  reel_file_id: '',
+  reel_poster_file_id: '',
   years_experience: '16',
   exams_count: '',
   why_items: '',

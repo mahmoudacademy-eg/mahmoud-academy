@@ -378,4 +378,33 @@ nav.top a.sec{display:none}
 
 .band.band-tall img{height:400px;object-position:50% 22%}
 .band-tall .band-copy h2{font-size:clamp(20px,5.2vw,26px)}
+/* ---- reel band ---- */
+.reel{margin:10px auto 0;max-width:420px;border-radius:22px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow);background:#0b142e;position:relative}
+.reel-v,.reel-still{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover}
+.reel-still{display:none}
+.reel-cap{margin:10px 2px 0;color:var(--muted);font-size:15px;line-height:1.7}
+.reel-cta{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media (prefers-reduced-motion:reduce){.reel-v{display:none}.reel-still{display:block}}
+
+/* ---- tour card ---- */
+.tour{border-color:rgba(233,196,106,.45)}
+.tour-top{display:flex;align-items:center;justify-content:space-between}
+.tour-x{border:0;background:transparent;color:var(--muted);font-size:26px;line-height:1;cursor:pointer;padding:0 4px}
+.tour-video{margin:10px 0 12px;border-radius:16px;overflow:hidden;background:#0b142e;aspect-ratio:16/9}
+.tour-video iframe{width:100%;height:100%;border:0;display:block}
+.tour-empty{display:flex;align-items:center;justify-content:center;color:#cbd5f5;font-size:14px;padding:16px;text-align:center}
+
+/* ---- support widget ---- */
+.sup{position:fixed;inset-inline-start:14px;bottom:16px;z-index:60;font-size:15px}
+.sup-btn{width:48px;height:48px;border-radius:50%;border:0;background:var(--gold);color:#0F1F4A;font-weight:800;font-size:22px;box-shadow:0 8px 22px rgba(0,0,0,.35);cursor:pointer}
+.sup-btn.on{background:var(--navy);color:#fff}
+.sup-panel{position:absolute;inset-inline-start:0;bottom:58px;width:min(88vw,320px);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 18px 40px rgba(0,0,0,.4)}
+.sup-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sup-head span{font-size:12px;color:var(--muted)}
+.sup-x{margin-inline-start:auto;border:0;background:transparent;color:var(--muted);font-size:22px;line-height:1;cursor:pointer}
+.sup-form{display:flex;flex-direction:column;gap:6px}
+.sup-opt{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;font-size:14px;cursor:pointer}
+.sup-opt input{accent-color:var(--gold)}
+.sup-form textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:8px;background:transparent;color:inherit;font-family:inherit;font-size:14px}
+.sup-wa{margin-top:8px}
 `;

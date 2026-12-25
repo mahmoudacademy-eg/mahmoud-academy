@@ -190,6 +190,8 @@ app.post('/login', pages.login);
 app.get('/logout', pages.logout);
 
 app.get('/app', auth.requireRole('student'), pages.studentHome);
+app.post('/app/tour/dismiss', auth.requireRole('student'), pages.tourDismiss);
+app.post('/support', auth.requireLogin(), pages.supportSubmit);
 app.get('/app/redeem', auth.requireRole('student'), pages.redeemForm);
 app.post('/app/redeem', auth.requireRole('student'), pages.redeem);
 app.get('/app/lesson/:id', auth.requireRole('student'), pages.lessonPage);

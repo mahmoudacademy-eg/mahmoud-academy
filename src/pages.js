@@ -266,6 +266,8 @@ async function home(req, res, next) {
     const band3 = bandSrc(s.band3_file_id, '/assets/band-reviews.jpg');
     const band4 = bandSrc(s.band4_file_id, '/assets/band-pharaoh.jpg');
     const band5 = bandSrc(s.band5_file_id, '/assets/band-english.jpg');
+    const reelSrc = s.reel_file_id ? '/file/' + s.reel_file_id : '/assets/reel.mp4';
+    const reelPoster = s.reel_poster_file_id ? '/file/' + s.reel_poster_file_id : '/assets/reel-poster.jpg';
     const band1Crop = s.band1_file_id ? '' : ' crop-a';
     const band2Crop = s.band2_file_id ? '' : ' crop-b';
 
@@ -286,6 +288,20 @@ async function home(req, res, next) {
     </div>
     <p class="small" style="margin-top:2px"><a href="/login">دخول الطالب</a> · <a href="/parent/login">بوابة ولي الأمر</a></p>
   </div>
+</section>
+
+<section class="sec-block rv" id="reel">
+  <p class="eyebrow2">شوف المنصة</p>
+  <div class="sec-head"><h2>جولة سريعة مع المايسترو</h2><span class="muted small">صورة متحركة</span></div>
+  <div class="reel">
+    <video class="reel-v" poster="${esc(reelPoster)}" muted loop playsinline preload="none" autoplay width="720" height="900" aria-label="صور المايسترو والمنصة بتتقلب">
+      <source src="${esc(reelSrc)}" type="video/mp4">
+      <img src="/assets/reel.gif" alt="صور المايسترو والمنصة" width="720" height="900" loading="lazy" decoding="async">
+    </video>
+    <img class="reel-still" src="${esc(reelPoster)}" alt="المايسترو محمود حمدي" width="720" height="900" loading="lazy" decoding="async">
+  </div>
+  <p class="reel-cap">التاريخ والجغرافيا والدراسات الاجتماعية بشرح مبسط، ومراجعات وامتحانات بتصحح فورًا.</p>
+  <div class="reel-cta"><a class="btn" href="/signup">اعمل حسابك وابدأ</a><a class="btn ghost" href="/store">شوف الكتب والمراجعات</a></div>
 </section>
 
 <section class="sec-block rv" id="numbers">
@@ -481,7 +497,7 @@ async function signupForm(req, res, next) {
   <h1>إنشاء حساب جديد</h1>
   <p class="muted">سجّل بياناتك مرة واحدة، وبعد كده افتح الدروس بالباقة أو بكود الدرس.</p>
   <form class="stack" method="post" action="/signup">
-    ${field('الاسم بالكامل', 'name', { required: true, placeholder: 'مثال: يوسف أحمد علي' })}
+    ${field('الاسم ثلاثي (الاسم واسم الأب والجد)', 'name', { required: true, placeholder: 'مثال: يوسف أحمد علي' })}
     ${field('رقم تليفون الطالب', 'phone', { required: true, dir: 'ltr', placeholder: '01xxxxxxxxx' })}
     ${field('رقم تليفون ولي الأمر', 'parent_phone', { required: true, dir: 'ltr', placeholder: '01xxxxxxxxx' })}
     ${field('إيميلك (اختياري)', 'email', { type: 'email', dir: 'ltr', hint: 'لو كتبته، تقدر تستعيد كلمة السر لو نسيتها' })}
@@ -512,6 +528,7 @@ async function signup(req, res, next) {
       res.status(400).send(layout({ title: 'حساب جديد', user: null, body, s }));
     };
     if (name.length < 3) return fail('اكتب الاسم بالكامل');
+    if (name.split(/\s+/).filter(Boolean).length < 3) return fail('اكتب الاسم ثلاثي: الاسم واسم الأب والجد');
     if (phone.length < 9) return fail('رقم تليفون الطالب مش صح');
     if (parentPhone.length < 9) return fail('رقم تليفون ولي الأمر مش صح');
     if (GRADES.indexOf(grade) < 0) return fail('اختار الصف');
@@ -754,7 +771,24 @@ async function studentHome(req, res, next) {
       })
       .join('');
 
+    const me = await db.one('select tour_dismissed from users where id = $1', [req.user.id]);
+    const tourUrl = String(s.tour_video_url || '').trim();
+    const tourId = (function (u) {
+      const m = u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{6,})/);
+      return m ? m[1] : '';
+    })(tourUrl);
+    const tourHtml = me && me.tour_dismissed ? '' : `
+<div class="card tour" id="tour">
+  <div class="tour-top"><p class="eyebrow2">أول مرة معانا</p><form method="post" action="/app/tour/dismiss"><button class="tour-x" type="submit" aria-label="إغلاق">&times;</button></form></div>
+  <h2 style="margin-top:4px">شاهد شرح المنصة</h2>
+  <p class="muted small">فيديو قصير يوريك إزاي تفتح دروسك، تحل الامتحانات، وتشوف درجاتك.</p>
+  ${tourId
+    ? '<div class="tour-video"><iframe src="https://www.youtube.com/embed/' + esc(tourId) + '?rel=0" title="شرح المنصة" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>'
+    : '<div class="tour-video tour-empty"><span>الفيديو بيتضاف من لوحة التحكم · الإعدادات</span></div>'}
+  <form method="post" action="/app/tour/dismiss"><button class="btn ghost block sm" type="submit">تمام، فهمت</button></form>
+</div>`;
     const body = `
+${tourHtml}
 <div class="card">
   <p class="eyebrow2">دروسي</p>
   <h1>أهلاً ${esc(req.user.name)}</h1>
@@ -771,6 +805,32 @@ ${blocks || '<div class="card"><p class="muted">لسه مفيش دروس مضا�
 ${await require('./phase2').studentExtrasHtml(req.user.id)}`;
 
     res.send(layout({ title: 'دروسي', user: req.user, active: '/app', body, s, query: req.query }));
+  } catch (e) {
+    next(e);
+  }
+}
+
+
+async function supportSubmit(req, res, next) {
+  try {
+    if (!req.user) return res.redirect('/login');
+    const topic = clean(req.body.topic, 80) || 'حاجة تانية';
+    const note = clean(req.body.note, 400);
+    await db.one(
+      'insert into support_requests (user_id, role, name, phone, topic, note) values ($1,$2,$3,$4,$5,$6) returning id',
+      [req.user.id, req.user.role, req.user.name || '', req.user.phone || '', topic, note]
+    );
+    const back = req.user.role === 'parent' ? '/parent' : '/app';
+    res.redirect(back + '?ok=' + encodeURIComponent('وصلت رسالتك للمستر، وهنرد عليك في أقرب وقت'));
+  } catch (e) {
+    next(e);
+  }
+}
+
+async function tourDismiss(req, res, next) {
+  try {
+    await db.one('update users set tour_dismissed = true where id = $1 returning id', [req.user.id]);
+    res.redirect('/app');
   } catch (e) {
     next(e);
   }
@@ -1125,6 +1185,8 @@ async function fileRoute(req, res, next) {
 module.exports = {
   home,
   signupForm,
+  supportSubmit,
+  tourDismiss,
   signup,
   loginForm,
   login,

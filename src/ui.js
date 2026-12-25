@@ -8,10 +8,9 @@ function esc(s) {
   });
 }
 
+const SUPPORT_TOPICS = ['مشكلة في التسجيل', 'مشكلة في الوصول للمحاضرات', 'استفسار عن درجاتي', 'مشكلة في الدفع', 'حاجة تانية'];
+
 const GRADES = [
-  'الصف الأول الابتدائي',
-  'الصف الثاني الابتدائي',
-  'الصف الثالث الابتدائي',
   'الصف الرابع الابتدائي',
   'الصف الخامس الابتدائي',
   'الصف السادس الابتدائي',
@@ -19,8 +18,18 @@ const GRADES = [
   'الصف الثاني الإعدادي',
   'الصف الثالث الإعدادي',
   'الصف الأول الثانوي',
-  'الصف الثاني الثانوي',
+  'الصف الثاني الثانوي (عام)',
+  'الصف الثاني الثانوي (بكالوريا)',
   'الصف الثالث الثانوي',
+  'الرابع الابتدائي الأزهري',
+  'الخامس الابتدائي الأزهري',
+  'السادس الابتدائي الأزهري',
+  'الأول الإعدادي الأزهري',
+  'الثاني الإعدادي الأزهري',
+  'الثالث الإعدادي الأزهري',
+  'الأول الثانوي الأزهري',
+  'الثاني الثانوي الأزهري',
+  'الثالث الثانوي الأزهري',
 ];
 
 const AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
@@ -118,6 +127,24 @@ function layout(opts) {
   const footLocal = footDigits.replace(/^20/, '').replace(/^0/, '');
   const footWa = footLocal ? 'https://wa.me/20' + footLocal : '';
   const footTel = footLocal ? '+20' + footLocal : '';
+  const supportOn = user && (user.role === 'student' || user.role === 'parent');
+  const supWa = footWa;
+  const widgetHtml = supportOn
+    ? '<div class="sup" id="sup"><button class="sup-btn" id="supBtn" type="button" aria-label="الدعم الفني" aria-expanded="false">?</button>' +
+      '<div class="sup-panel" id="supPanel" hidden>' +
+      '<div class="sup-head"><b>الدعم الفني</b><span>على مدار الساعة</span><button class="sup-x" id="supX" type="button" aria-label="إغلاق">&times;</button></div>' +
+      '<form method="post" action="/support" class="sup-form">' +
+      '<p class="small muted" style="margin:0 0 6px">اختار المشكلة اللي عندك:</p>' +
+      SUPPORT_TOPICS.map(function (t) {
+        return '<label class="sup-opt"><input type="radio" name="topic" value="' + esc(t) + '"><span>' + esc(t) + '</span></label>';
+      }).join('') +
+      '<textarea name="note" rows="2" placeholder="اكتب تفاصيل لو تحب (اختياري)"></textarea>' +
+      '<button class="btn block sm" type="submit">ابعت للمستر</button>' +
+      '</form>' +
+      (supWa ? '<a class="btn ghost block sm sup-wa" href="' + supWa + '" target="_blank" rel="noopener">كلّمنا على واتساب</a>' : '') +
+      '<div class="small muted" style="margin-top:6px">الدعم متاح ٢٤ ساعة، والرد في أسرع وقت.</div>' +
+      '</div></div>'
+    : '';
   const html =
     '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
@@ -163,6 +190,8 @@ function layout(opts) {
     '<script>(function(){var els=document.querySelectorAll(".rv");if(!els.length)return;if(!("IntersectionObserver" in window)){for(var i=0;i<els.length;i++)els[i].classList.add("in");return;}var io=new IntersectionObserver(function(en){en.forEach(function(x){if(x.isIntersecting){x.target.classList.add("in");io.unobserve(x.target);}})},{rootMargin:"0px 0px -6% 0px",threshold:.06});for(var j=0;j<els.length;j++){var sib=els[j].parentNode?els[j].parentNode.querySelectorAll(".rv"):[];var idx=Array.prototype.indexOf.call(sib,els[j]);els[j].style.transitionDelay=Math.min(idx,3)*70+"ms";io.observe(els[j]);}})();</script>' +
     '<script>(function(){var a=document.querySelector("nav.top a.on");if(a&&a.scrollIntoView)try{a.scrollIntoView({block:"nearest",inline:"center"})}catch(e){}})();</script>' +
     '<script>(function(){var b=document.getElementById("themeBtn");if(!b)return;b.onclick=function(){var r=document.documentElement;var light=r.getAttribute("data-theme")==="light";if(light){r.removeAttribute("data-theme");try{localStorage.setItem("ma-theme","dark")}catch(e){}}else{r.setAttribute("data-theme","light");try{localStorage.setItem("ma-theme","light")}catch(e){}}};})();</script>' +
+    widgetHtml +
+    '<script>(function(){var b=document.getElementById("supBtn"),p=document.getElementById("supPanel"),x=document.getElementById("supX");if(!b||!p)return;function set(o){p.hidden=!o;b.setAttribute("aria-expanded",o?"true":"false");b.classList.toggle("on",o);}b.onclick=function(){set(p.hidden);};if(x)x.onclick=function(){set(false);};})();</script>' +
     '</body></html>';
   if (user && user.role === 'owner' && s.admin_path) return html.split('"/admin').join('"/' + s.admin_path);
   return html;
@@ -204,4 +233,4 @@ function pill(text, kind) {
   return '<span class="pill ' + (kind || 'no') + '">' + esc(text) + '</span>';
 }
 
-module.exports = { esc, GRADES, ar, fmtDate, fmtDay, money, layout, field, pill, navFor, CSS_VERSION };
+module.exports = { esc, GRADES, SUPPORT_TOPICS, ar, fmtDate, fmtDay, money, layout, field, pill, navFor, CSS_VERSION };

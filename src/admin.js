@@ -805,6 +805,17 @@ async function settingsPage(req, res, next) {
       ${field('سنين الخبرة', 'years_experience', { value: s.years_experience, dir: 'ltr' })}
       ${field('عدد الامتحانات', 'exams_count', { value: s.exams_count, dir: 'ltr', hint: 'لو سبتها فاضية، بنحسبها من عدد الامتحانات المرفوعة.' })}
     </div>
+    ${field('لينك فيديو شرح المنصة (يوتيوب) — بيظهر للطالب أول دخول', 'tour_video_url', { value: s.tour_video_url, dir: 'ltr', hint: 'أي لينك يوتيوب عادي. سيبته فاضي؟ الكارت بيظهر من غير فيديو لحد ما تحطه.' })}
+    <div>
+      <label class="f" for="f_reel_file_id">الصورة المتحركة في الرئيسية (MP4)</label>
+      <input id="f_reel_file_id" name="reel_file" type="file" accept="video/mp4">
+      <div class="small muted" style="margin-top:4px">${s.reel_file_id ? 'مرفوعة · <a href="/file/' + s.reel_file_id + '" target="_blank">شوفها</a>' : 'مفيش مرفوعة، بنستخدم الفيديو الجاهز في المنصة.'} · غيّر الصور من هنا لو حبيت.</div>
+    </div>
+    <div>
+      <label class="f" for="f_reel_poster_file_id">صورة الغلاف للفيديو (JPG)</label>
+      <input id="f_reel_poster_file_id" name="reel_poster" type="file" accept="image/jpeg,image/png">
+      <div class="small muted" style="margin-top:4px">${s.reel_poster_file_id ? 'مرفوعة · <a href="/file/' + s.reel_poster_file_id + '" target="_blank">شوفها</a>' : 'بنستخدم أول فريم من الفيديو.'}</div>
+    </div>
     ${field('لينك قناتك على يوتيوب', 'youtube_url', { value: s.youtube_url, dir: 'ltr', hint: 'زرار «ابدأ حصة مجانية» بيفتح اللينك ده في تاب جديد.' })}
     ${field('ليه تختار المنصة (سطر لكل ميزة: العنوان | الشرح)', 'why_items', { type: 'textarea', rows: 7, value: s.why_items, hint: 'لو سبتها فاضية، بنستخدم الستة الجاهزين.' })}
     ${field('الأسئلة الشائعة (سطر لكل سؤال: السؤال | الجواب)', 'faq_items', { type: 'textarea', rows: 9, value: s.faq_items, hint: 'لو سبتها فاضية، بنستخدم الأسئلة الجاهزة.' })}
@@ -843,7 +854,7 @@ async function settingsPage(req, res, next) {
 async function settingsSave(req, res, next) {
   try {
     const patch = {};
-    ['brand', 'brand_sub', 'hero_title', 'hero_sub', 'hero_note', 'about', 'phone', 'whatsapp', 'color_navy', 'color_gold', 'instapay', 'vodafone_cash', 'payment_notes', 'youtube_url', 'years_experience', 'exams_count'].forEach(function (k) {
+    ['brand', 'brand_sub', 'hero_title', 'hero_sub', 'hero_note', 'about', 'phone', 'whatsapp', 'color_navy', 'color_gold', 'instapay', 'vodafone_cash', 'payment_notes', 'youtube_url', 'tour_video_url', 'years_experience', 'exams_count'].forEach(function (k) {
       if (req.body[k] != null) patch[k] = clean(req.body[k], 1200);
     });
     ['why_items', 'faq_items', 'chips_items'].forEach(function (k) {
@@ -866,6 +877,8 @@ async function settingsSave(req, res, next) {
     if (files.hero2 && files.hero2[0]) patch.hero2_file_id = await saveFile(files.hero2[0], true);
     if (files.hero3 && files.hero3[0]) patch.hero3_file_id = await saveFile(files.hero3[0], true);
     if (files.poster && files.poster[0]) patch.poster_file_id = await saveFile(files.poster[0], true);
+    if (files.reel_file && files.reel_file[0]) patch.reel_file_id = await saveFile(files.reel_file[0], true);
+    if (files.reel_poster && files.reel_poster[0]) patch.reel_poster_file_id = await saveFile(files.reel_poster[0], true);
     if (files.band1 && files.band1[0]) patch.band1_file_id = await saveFile(files.band1[0], true);
     if (files.band2 && files.band2[0]) patch.band2_file_id = await saveFile(files.band2[0], true);
     if (files.band3 && files.band3[0]) patch.band3_file_id = await saveFile(files.band3[0], true);
