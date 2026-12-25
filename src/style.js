@@ -572,6 +572,7 @@ nav.top a.sec{display:none}
   background:linear-gradient(180deg,rgba(4,9,24,.34) 0%,rgba(4,9,24,0) 24%,rgba(4,9,24,0) 68%,rgba(4,9,24,.42) 100%);
   box-shadow:inset 0 0 64px 14px rgba(4,9,24,.45)}
 .hero-scene{width:100%;aspect-ratio:.84}
+.scene.has-video .sa-pyr{display:none}
 @keyframes sceneFloat{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,-9px,0)}}
 @keyframes sceneGlow{from{opacity:.55;transform:translate(-50%,-50%) scale(.95)}to{opacity:.95;transform:translate(-50%,-50%) scale(1.06)}}
 @media(prefers-reduced-motion:reduce){
