@@ -124,9 +124,9 @@ async function home(req, res, next) {
       list.forEach(function (p) {
         if (used[p.id]) return;
         if (String(p.tier || '') === 'gold') return;
-        out.push(p); used[p.id] = 1;
         const g = list.find(function (x) { return !used[x.id] && String(x.tier || '') === 'gold' && x.name === 'باقة ذهبية — ' + p.name; });
         if (g) { out.push(g); used[g.id] = 1; }
+        out.push(p); used[p.id] = 1;
       });
       list.forEach(function (p) { if (!used[p.id]) { out.push(p); used[p.id] = 1; } });
       return out;

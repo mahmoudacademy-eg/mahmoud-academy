@@ -130,9 +130,11 @@ function layout(opts) {
   const footTel = footLocal ? '+20' + footLocal : '';
   const supportOn = user && (user.role === 'student' || user.role === 'parent');
   const supWa = footWa;
+  const supButton = supportOn
+    ? '<button class="sup-btn" id="supBtn" type="button" aria-label="الدعم الفني" aria-expanded="false" title="الدعم الفني">?</button>'
+    : '';
   const widgetHtml = supportOn
-    ? '<div class="sup" id="sup"><button class="sup-btn" id="supBtn" type="button" aria-label="الدعم الفني" aria-expanded="false">?</button>' +
-      '<div class="sup-panel" id="supPanel" hidden>' +
+    ? '<div class="sup-wrap" id="supWrap"><div class="sup-panel" id="supPanel" role="dialog" aria-modal="true" aria-label="الدعم الفني">' +
       '<div class="sup-head"><b>الدعم الفني</b><span>على مدار الساعة</span><button class="sup-x" id="supX" type="button" aria-label="إغلاق">&times;</button></div>' +
       '<form method="post" action="/support" class="sup-form">' +
       '<p class="small muted" style="margin:0 0 6px">اختار المشكلة اللي عندك:</p>' +
@@ -175,7 +177,7 @@ function layout(opts) {
     '</head><body>' +
     '<header class="hdr"><div class="in">' +
     '<a class="brand" href="/">' + logo + '<span>' + esc(s.brand || 'MAHMOUD ACADEMY') + '<small>' + esc(s.brand_sub || '') + '</small></span></a>' +
-    '<nav class="top">' + nav + '</nav><div class="hdr-actions">' + logout + '<button class="theme-btn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي والنهاري" title="تبديل الوضع"><svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg><svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M20.5 14.6A8.6 8.6 0 1 1 9.4 3.5a6.9 6.9 0 0 0 11.1 11.1z"/></svg></button></div>' +
+    '<nav class="top">' + nav + '</nav><div class="hdr-actions">' + logout + supButton + '<button class="theme-btn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي والنهاري" title="تبديل الوضع"><svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg><svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M20.5 14.6A8.6 8.6 0 1 1 9.4 3.5a6.9 6.9 0 0 0 11.1 11.1z"/></svg></button></div>' +
     '</div></header>' +
     '<main class="wrap">' + flashFrom(opts.query) + (opts.body || '') + '</main>' +
     '<footer>' +
@@ -192,7 +194,7 @@ function layout(opts) {
     '<script>(function(){var a=document.querySelector("nav.top a.on");if(a&&a.scrollIntoView)try{a.scrollIntoView({block:"nearest",inline:"center"})}catch(e){}})();</script>' +
     '<script>(function(){var b=document.getElementById("themeBtn");if(!b)return;b.onclick=function(){var r=document.documentElement;var light=r.getAttribute("data-theme")==="light";if(light){r.removeAttribute("data-theme");try{localStorage.setItem("ma-theme","dark")}catch(e){}}else{r.setAttribute("data-theme","light");try{localStorage.setItem("ma-theme","light")}catch(e){}}};})();</script>' +
     widgetHtml +
-    '<script>(function(){var b=document.getElementById("supBtn"),p=document.getElementById("supPanel"),x=document.getElementById("supX");if(!b||!p)return;function set(o){p.hidden=!o;b.setAttribute("aria-expanded",o?"true":"false");b.classList.toggle("on",o);}b.onclick=function(){set(p.hidden);};if(x)x.onclick=function(){set(false);};})();</script>' +
+    '<script>(function(){var b=document.getElementById("supBtn"),w=document.getElementById("supWrap"),x=document.getElementById("supX");if(!b||!w)return;function set(o){w.classList.toggle("on",o);b.setAttribute("aria-expanded",o?"true":"false");document.documentElement.style.overflow=o?"hidden":"";}b.onclick=function(){set(!w.classList.contains("on"));};if(x)x.onclick=function(){set(false);};w.addEventListener("click",function(e){if(e.target===w)set(false);});document.addEventListener("keydown",function(e){if(e.key==="Escape")set(false);});})();</script>' +
     '</body></html>';
   if (user && user.role === 'owner' && s.admin_path) return html.split('"/admin').join('"/' + s.admin_path);
   return html;
