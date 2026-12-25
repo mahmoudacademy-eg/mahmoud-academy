@@ -277,11 +277,20 @@ function clearSettingsCache() {
   _cacheAt = 0;
 }
 
+const LEGACY = {
+  hero_title: 'مستر محمود حمدي',
+  hero_sub: 'مدرس التاريخ والدراسات الاجتماعية للمراحل الابتدائية والإعدادية والثانوية، بخبرة تدريس أكتر من ١٦ سنة.'
+};
+
 async function getSettings() {
   if (_cache && Date.now() - _cacheAt < 15000) return _cache;
   const rows = await all('select key, value from settings');
   const out = Object.assign({}, DEFAULTS);
   for (const r of rows) if (r.value !== null && r.value !== '') out[r.key] = r.value;
+  // one-time upgrade of the wording that shipped before the brand poster arrived
+  for (const k of Object.keys(LEGACY)) {
+    if (out[k] === LEGACY[k] && DEFAULTS[k]) out[k] = DEFAULTS[k];
+  }
   _cache = out;
   _cacheAt = Date.now();
   return out;
