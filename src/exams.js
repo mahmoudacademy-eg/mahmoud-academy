@@ -63,13 +63,13 @@ async function adminList(req, res, next) {
       .map(function (e) {
         return `<tr>
           <td><b>${esc(e.title)}</b>${e.description ? '<div class="small muted">' + esc(e.description).slice(0, 90) + '</div>' : ''}</td>
-          <td>${ui.ar(e.qcount)}</td>
-          <td>${ui.ar(e.total_marks)}</td>
-          <td>${ui.ar(e.duration_minutes)} دقيقة</td>
-          <td>${ui.ar(e.pass_mark)}٪</td>
-          <td>${ui.ar(e.subs)}${e.pending ? ' ' + pill(ui.ar(e.pending) + ' بانتظار التصحيح', 'warn') : ''}</td>
-          <td>${e.active ? pill('مفتوح', 'ok') : pill('مقفول', 'no')}</td>
-          <td><div class="inline" style="gap:6px;flex-wrap:wrap">
+          <td data-l="أسئلة">${ui.ar(e.qcount)}</td>
+          <td data-l="درجات">${ui.ar(e.total_marks)}</td>
+          <td data-l="المدة">${ui.ar(e.duration_minutes)} دقيقة</td>
+          <td data-l="النجاح">${ui.ar(e.pass_mark)}٪</td>
+          <td data-l="تسليمات">${ui.ar(e.subs)}${e.pending ? ' ' + pill(ui.ar(e.pending) + ' بانتظار التصحيح', 'warn') : ''}</td>
+          <td data-l="الحالة">${e.active ? pill('مفتوح', 'ok') : pill('مقفول', 'no')}</td>
+          <td class="exm-ra"><div class="inline exm-acts">
             <a class="btn sm" href="/admin/exams/${e.id}">تعديل</a>
             <a class="btn ghost sm" href="/admin/exams/${e.id}/results">النتائج</a>
             <form method="post" action="/admin/exams/${e.id}/delete" onsubmit="return confirm('تحذف الامتحان وكل نتائجه؟')"><button class="btn danger sm" type="submit">حذف</button></form>
@@ -94,7 +94,7 @@ async function adminList(req, res, next) {
 </div>
 <div class="card">
   <h2 style="margin-top:0">امتحاناتك</h2>
-  ${exams.length ? '<div class="tblwrap"><table><thead><tr><th>الامتحان</th><th>أسئلة</th><th>درجات</th><th>المدة</th><th>النجاح</th><th>تسليمات</th><th>الحالة</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="muted">مفيش امتحانات لسه. ابدأ بامتحان جديد من الفورم فوق.</p>'}
+  ${exams.length ? '<div class="tblwrap exm-rwrap"><table class="exm-rtable"><thead><tr><th>الامتحان</th><th>أسئلة</th><th>درجات</th><th>المدة</th><th>النجاح</th><th>تسليمات</th><th>الحالة</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="muted">مفيش امتحانات لسه. ابدأ بامتحان جديد من الفورم فوق.</p>'}
 </div>`;
     await render(req, res, { title: 'الامتحانات', active: '/admin/exams', body });
   } catch (e) {
@@ -319,13 +319,13 @@ async function examResults(req, res, next) {
         const status = !r.submitted_at ? pill('بيحل دلوقتي', 'warn') : r.graded_at ? (p >= exam.pass_mark ? pill('ناجح', 'ok') : pill('راسب', 'bad')) : pill('بانتظار تصحيح المقالي', 'warn');
         return `<tr>
           <td>${esc(r.student)}<div class="small muted">${esc(r.grade || '')}</div></td>
-          <td class="small">${r.submitted_at ? esc(ui.fmtDate(r.submitted_at)) : '—'}</td>
-          <td>${ui.ar(r.auto_score)}</td>
-          <td>${r.manual_score == null ? '<span class="muted">—</span>' : ui.ar(r.manual_score)}</td>
-          <td>${ui.ar(r.total_marks)}</td>
-          <td>${p == null ? '<span class="muted">—</span>' : '<b>' + ui.ar(p) + '٪</b>'}</td>
-          <td>${status}</td>
-          <td>${r.submitted_at ? '<a class="btn ghost sm" href="/admin/exams/' + exam.id + '/attempts/' + r.id + '">' + (r.graded_at ? 'مراجعة' : 'صحّح') + '</a>' : ''}</td>
+          <td class="small" data-l="سلّم">${r.submitted_at ? esc(ui.fmtDate(r.submitted_at)) : '—'}</td>
+          <td data-l="تلقائي">${ui.ar(r.auto_score)}</td>
+          <td data-l="مقالي">${r.manual_score == null ? '<span class="muted">—</span>' : ui.ar(r.manual_score)}</td>
+          <td data-l="من">${ui.ar(r.total_marks)}</td>
+          <td data-l="النسبة">${p == null ? '<span class="muted">—</span>' : '<b>' + ui.ar(p) + '٪</b>'}</td>
+          <td data-l="الحالة">${status}</td>
+          <td class="exm-ra">${r.submitted_at ? '<a class="btn ghost sm" href="/admin/exams/' + exam.id + '/attempts/' + r.id + '">' + (r.graded_at ? 'مراجعة' : 'صحّح') + '</a>' : ''}</td>
         </tr>`;
       })
       .join('');
@@ -342,7 +342,7 @@ async function examResults(req, res, next) {
   <div class="stat"><b>${ui.ar(rows.filter(function (r) { return r.submitted_at && !r.graded_at; }).length)}</b><span>بانتظار تصحيحك</span></div>
 </div>
 <div class="card">
-  ${rows.length ? '<div class="tblwrap"><table><thead><tr><th>الطالب</th><th>سلّم</th><th>تلقائي</th><th>مقالي</th><th>من</th><th>النسبة</th><th>الحالة</th><th></th></tr></thead><tbody>' + trs + '</tbody></table></div>' : '<p class="muted">مفيش طالب حل الامتحان لسه.</p>'}
+  ${rows.length ? '<div class="tblwrap exm-rwrap"><table class="exm-rtable"><thead><tr><th>الطالب</th><th>سلّم</th><th>تلقائي</th><th>مقالي</th><th>من</th><th>النسبة</th><th>الحالة</th><th></th></tr></thead><tbody>' + trs + '</tbody></table></div>' : '<p class="muted">مفيش طالب حل الامتحان لسه.</p>'}
 </div>
 <p class="small muted">المتوسط بيتحسب على النتائج المصححة كلها (تلقائي + مقالي). النسبة = الدرجة ÷ الدرجة الكلية × ١٠٠.</p>`;
     await render(req, res, { title: 'نتائج الامتحان', active: '/admin/exams', body });
@@ -385,7 +385,7 @@ async function attemptPage(req, res, next) {
         const right = q.kind === 'tf' ? TF_LABELS[Number(q.correct)] : optionsOf(q)[Number(q.correct)];
         const given = a.picked == null ? '—' : q.kind === 'tf' ? TF_LABELS[Number(a.picked)] : optionsOf(q)[Number(a.picked)];
         const ok = a.picked != null && Number(a.picked) === Number(q.correct);
-        return `<tr><td>${esc(q.text)}</td><td>${esc(given)}</td><td>${esc(right)}</td><td>${ok ? pill('صح', 'ok') : pill('غلط', 'bad')}</td><td>${ui.ar(a.awarded || 0)}/${ui.ar(q.marks)}</td></tr>`;
+        return `<tr><td>${esc(q.text)}</td><td data-l="إجابته">${esc(given)}</td><td data-l="الصح">${esc(right)}</td><td>${ok ? pill('صح', 'ok') : pill('غلط', 'bad')}</td><td data-l="درجة">${ui.ar(a.awarded || 0)}/${ui.ar(q.marks)}</td></tr>`;
       })
       .join('');
     const body = `
@@ -400,7 +400,7 @@ async function attemptPage(req, res, next) {
   <div class="stat"><b>${ui.ar(attempt.total_marks)}</b><span>الدرجة الكلية</span></div>
   <div class="stat"><b>${attempt.graded_at ? pill('مصحح', 'ok') : pill('بانتظارك', 'warn')}</b><span>الحالة</span></div>
 </div>
-${objective ? '<div class="card"><h2 style="margin-top:0">الأسئلة التلقائية</h2><div class="tblwrap"><table><thead><tr><th>السؤال</th><th>إجابته</th><th>الصح</th><th></th><th>درجة</th></tr></thead><tbody>' + objective + '</tbody></table></div></div>' : ''}
+${objective ? '<div class="card"><h2 style="margin-top:0">الأسئلة التلقائية</h2><div class="tblwrap exm-rwrap"><table class="exm-rtable"><thead><tr><th>السؤال</th><th>إجابته</th><th>الصح</th><th></th><th>درجة</th></tr></thead><tbody>' + objective + '</tbody></table></div></div>' : ''}
 ${essayQs.length ? `<form method="post" action="/admin/exams/${exam.id}/attempts/${attempt.id}">
   <h2>الأسئلة المقالية</h2>
   <p class="small muted">دي بتتصحح بإيدك انت. اكتب الدرجة لكل سؤال وبعدين احفظ.</p>

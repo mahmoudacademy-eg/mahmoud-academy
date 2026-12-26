@@ -133,7 +133,7 @@ input[type=checkbox],input[type=radio]{width:auto;accent-color:var(--gold)}
 @media(min-width:560px){.stats{grid-template-columns:repeat(4,1fr)}}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:16px 12px;text-align:center}
 .stat b{display:block;font-family:var(--fd);font-size:24px;font-weight:800;color:var(--gold);line-height:1.3}
-.stat span{font-size:12.5px;color:var(--mute)}
+.stat > span{font-size:12.5px;color:var(--mute)}
 
 /* tables */
 .tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-md);margin:14px 0;background:var(--card)}
@@ -290,6 +290,8 @@ th,td{padding:9px 7px;font-size:12.5px}th{font-size:11.5px}
 nav.top{order:3;flex:1 0 100%;margin:0 -12px;padding:6px 12px 8px;gap:6px}
 nav.top a{padding:7px 12px;font-size:13px}
 nav.top a.sec{display:none}
+nav.top.one{order:0;flex:0 0 auto;margin:0;padding:0;mask-image:none;-webkit-mask-image:none}
+.tabs{mask-image:linear-gradient(to right,transparent 0,#000 26px,#000 calc(100% - 26px),transparent 100%);-webkit-mask-image:linear-gradient(to right,transparent 0,#000 26px,#000 calc(100% - 26px),transparent 100%)}
 }
 
 /* ---- animated hero portrait ---- */
@@ -307,9 +309,8 @@ nav.top a.sec{display:none}
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:18px 14px;text-align:center;box-shadow:var(--sh)}
 .stat b{display:block;font-family:var(--fd);font-weight:800;font-size:clamp(26px,7.4vw,34px);line-height:1;color:var(--gold);letter-spacing:-.01em}
-.stat span{display:block;margin-top:7px;font-size:12.5px;color:var(--mute)}
-.stats .stat:first-child{grid-column:span 2}
-@media(min-width:560px){.stats{grid-template-columns:repeat(5,1fr)}.stats .stat:first-child{grid-column:auto}}
+.stat > span{display:block;margin-top:7px;font-size:12.5px;color:var(--mute)}
+@media(min-width:560px){.stats{grid-template-columns:repeat(4,1fr)}}
 
 /* ---- why choose ---- */
 .why-grid{display:grid;gap:12px}
@@ -745,4 +746,27 @@ section[id]{scroll-margin-top:104px}
 .exm-item .btn{margin-top:auto}
 .exm-grid{display:grid;gap:16px}
 @media(min-width:760px){.exm-grid{grid-template-columns:1fr 1fr}}
+
+/* exam tables on phones: each row becomes a labelled card instead of squeezing
+   seven columns into 390px until the names break one letter per line */
+@media(max-width:640px){
+.exm-rwrap{border:0;background:transparent;overflow:visible;margin:12px 0}
+.exm-rtable{display:block;font-size:14px}
+.exm-rtable thead{display:none}
+.exm-rtable tbody{display:block}
+.exm-rtable tr{display:block;background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:6px 2px;margin:0 0 10px}
+.exm-rtable tr:last-child{margin-bottom:0}
+.exm-rtable td{display:flex;align-items:center;justify-content:space-between;gap:14px;border:0;padding:7px 12px;word-break:normal}
+.exm-rtable td[data-l]::before{content:attr(data-l);color:var(--mute);font-size:12px;font-weight:600;flex:0 0 auto}
+.exm-rtable td:first-child{display:block;border-bottom:1px dashed var(--line);padding-bottom:9px;margin-bottom:5px}
+.exm-rtable td:first-child::before{display:none}
+.exm-rtable td:not([data-l])::before{display:none}
+.exm-rtable td.exm-ra{border-top:1px dashed var(--line);margin-top:5px;padding-top:9px}
+.exm-acts{display:flex;gap:6px;flex-wrap:nowrap}
+}
+@media(min-width:641px){
+.exm-rtable td{white-space:nowrap}
+.exm-rtable td:first-child{white-space:normal}
+.exm-rtable td.exm-ra .inline{flex-wrap:nowrap}
+}
 `;
