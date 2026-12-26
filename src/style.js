@@ -753,6 +753,19 @@ section[id]{scroll-margin-top:104px}
 .exm-grid{display:grid;gap:16px}
 @media(min-width:760px){.exm-grid{grid-template-columns:1fr 1fr}}
 
+/* exam grade picker */
+.gp{margin:2px 0 4px}
+.gp .f{display:block;margin-bottom:7px}
+.gp-all{display:flex;gap:10px;align-items:center;padding:11px 13px;border:1px solid var(--line2);border-radius:var(--r-sm);margin:0 0 8px;cursor:pointer;font-weight:600;background:var(--soft)}
+.gp-all input{flex:0 0 auto}
+.gp-grid{display:grid;grid-template-columns:1fr;gap:4px;max-height:232px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-sm);padding:8px;background:var(--field)}
+@media(min-width:560px){.gp-grid{grid-template-columns:1fr 1fr}}
+@media(min-width:1000px){.gp-grid{grid-template-columns:repeat(3,1fr)}}
+.gp-item{display:flex;gap:9px;align-items:center;padding:7px 9px;border-radius:8px;font-size:13.5px;cursor:pointer;line-height:1.45}
+.gp-item:hover{background:var(--soft)}
+.gp-item input{flex:0 0 auto;margin:0}
+.gp-item input:disabled + span{opacity:.45}
+
 /* exam tables on phones: each row becomes a labelled card instead of squeezing
    seven columns into 390px until the names break one letter per line */
 @media(max-width:640px){

@@ -48,6 +48,48 @@ function marksOf(qs) {
   return qs.reduce(function (a, q) { return a + Number(q.marks || 0); }, 0);
 }
 
+/* An exam carries the grades it is for. No grades on the row means the exam is
+   general and shows to every student; one or more means only those grades. */
+function gradesOf(exam) {
+  const g = exam && Array.isArray(exam.grades) ? exam.grades : [];
+  return g.filter(function (x) { return ui.GRADES.indexOf(x) >= 0; });
+}
+function gradesFromBody(body) {
+  if (body && body.all_grades) return [];
+  let v = body ? body.grades : null;
+  if (v == null) return [];
+  if (!Array.isArray(v)) v = [v];
+  return v.filter(function (x) { return ui.GRADES.indexOf(x) >= 0; });
+}
+function gradeText(exam) {
+  const g = gradesOf(exam);
+  if (!g.length) return 'كل الصفوف';
+  if (g.length === 1) return g[0];
+  if (g.length === 2) return g.join(' · ');
+  return ui.ar(g.length) + ' صفوف';
+}
+function visibleTo(exam, grade) {
+  const g = gradesOf(exam);
+  if (!g.length) return true;
+  return !!grade && g.indexOf(grade) >= 0;
+}
+function gradePicker(selected) {
+  const sel = Array.isArray(selected) ? selected.filter(function (x) { return ui.GRADES.indexOf(x) >= 0; }) : [];
+  const all = sel.length === 0;
+  const boxes = ui.GRADES.map(function (g) {
+    return (
+      '<label class="gp-item"><input type="checkbox" name="grades" value="' + esc(g) + '"' +
+      (sel.indexOf(g) >= 0 ? ' checked' : '') + (all ? ' disabled' : '') + '><span>' + esc(g) + '</span></label>'
+    );
+  }).join('');
+  return `<div class="gp">
+  <label class="f">الصفوف اللي الامتحان ليها</label>
+  <label class="gp-all"><input type="checkbox" name="all_grades" value="1" id="gpAll"${all ? ' checked' : ''} onchange="var d=this.checked;document.querySelectorAll('.gp-item input').forEach(function(i){i.disabled=d;if(d)i.checked=false;});"><span>كل الصفوف (امتحان عام)</span></label>
+  <div class="gp-grid">${boxes}</div>
+  <div class="small muted" style="margin-top:6px">اختار صف واحد أو أكتر، أو سيب "كل الصفوف" عشان يظهر لكل الطلبة.</div>
+</div>`;
+}
+
 /* ------------------------------ owner: list ------------------------------ */
 
 async function adminList(req, res, next) {
@@ -63,6 +105,7 @@ async function adminList(req, res, next) {
       .map(function (e) {
         return `<tr>
           <td><b>${esc(e.title)}</b>${e.description ? '<div class="small muted">' + esc(e.description).slice(0, 90) + '</div>' : ''}</td>
+          <td data-l="الصف">${esc(gradeText(e))}</td>
           <td data-l="أسئلة">${ui.ar(e.qcount)}</td>
           <td data-l="درجات">${ui.ar(e.total_marks)}</td>
           <td data-l="المدة">${ui.ar(e.duration_minutes)} دقيقة</td>
@@ -89,12 +132,13 @@ async function adminList(req, res, next) {
       ${field('المدة بالدقائق', 'duration_minutes', { type: 'number', value: 30, min: 1, required: true })}
       ${field('درجة النجاح ٪', 'pass_mark', { type: 'number', value: 50, min: 1, required: true })}
     </div>
+    ${gradePicker([])}
     <button class="btn block" type="submit">أنشئ الامتحان وأضف الأسئلة</button>
   </form>
 </div>
 <div class="card">
   <h2 style="margin-top:0">امتحاناتك</h2>
-  ${exams.length ? '<div class="tblwrap exm-rwrap"><table class="exm-rtable"><thead><tr><th>الامتحان</th><th>أسئلة</th><th>درجات</th><th>المدة</th><th>النجاح</th><th>تسليمات</th><th>الحالة</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="muted">مفيش امتحانات لسه. ابدأ بامتحان جديد من الفورم فوق.</p>'}
+  ${exams.length ? '<div class="tblwrap exm-rwrap"><table class="exm-rtable"><thead><tr><th>الامتحان</th><th>الصف</th><th>أسئلة</th><th>درجات</th><th>المدة</th><th>النجاح</th><th>تسليمات</th><th>الحالة</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="muted">مفيش امتحانات لسه. ابدأ بامتحان جديد من الفورم فوق.</p>'}
 </div>`;
     await render(req, res, { title: 'الامتحانات', active: '/admin/exams', body });
   } catch (e) {
@@ -107,8 +151,8 @@ async function examCreate(req, res, next) {
     const title = clean(req.body.title, 120);
     if (!title) return res.redirect('/admin/exams?err=' + encodeURIComponent('اكتب اسم الامتحان'));
     const row = await db.one(
-      'insert into exams (title, description, duration_minutes, pass_mark, active) values ($1,$2,$3,$4,true) returning id',
-      [title, clean(req.body.description, 400), intOf(req.body.duration_minutes, 30, 1, 600), intOf(req.body.pass_mark, 50, 1, 100)]
+      'insert into exams (title, description, duration_minutes, pass_mark, active, grades) values ($1,$2,$3,$4,true,$5) returning id',
+      [title, clean(req.body.description, 400), intOf(req.body.duration_minutes, 30, 1, 600), intOf(req.body.pass_mark, 50, 1, 100), gradesFromBody(req.body)]
     );
     res.redirect('/admin/exams/' + row.id + '?ok=' + encodeURIComponent('تم إنشاء الامتحان. ضيف الأسئلة دلوقتي.'));
   } catch (e) {
@@ -122,7 +166,7 @@ async function examSave(req, res, next) {
     const exam = await getExam(id);
     if (!exam) return res.redirect('/admin/exams');
     await db.all(
-      'update exams set title = $2, description = $3, duration_minutes = $4, pass_mark = $5, active = $6, lesson_id = $7, group_id = $8 where id = $1',
+      'update exams set title = $2, description = $3, duration_minutes = $4, pass_mark = $5, active = $6, lesson_id = $7, group_id = $8, grades = $9 where id = $1',
       [
         id,
         clean(req.body.title, 120) || exam.title,
@@ -132,6 +176,7 @@ async function examSave(req, res, next) {
         req.body.active ? true : false,
         req.body.lesson_id ? Number(req.body.lesson_id) : null,
         req.body.group_id ? Number(req.body.group_id) : null,
+        gradesFromBody(req.body),
       ]
     );
     res.redirect('/admin/exams/' + id + '?ok=' + encodeURIComponent('تم الحفظ'));
@@ -212,6 +257,7 @@ async function examBuilder(req, res, next) {
       ${field('المدة بالدقائق', 'duration_minutes', { type: 'number', value: exam.duration_minutes, min: 1, required: true })}
       ${field('درجة النجاح ٪', 'pass_mark', { type: 'number', value: exam.pass_mark, min: 1, required: true })}
     </div>
+    ${gradePicker(exam.grades)}
     ${field('مرتبط بدرس (اختياري)', 'lesson_id', { type: 'select', value: exam.lesson_id || '', options: [['', 'من غير ربط بدرس']].concat(lessons.map(function (l) { return [l.id, l.title + ' — ' + l.unit_title]; })) })}
     ${field('المجموعة (للمرحلة الجاية)', 'group_id', { type: 'number', value: exam.group_id || '', hint: 'سيبه فاضي دلوقتي. الحقل موجود عشان امتحان المجموعة الخاص يجي من غير ما نعيد بناء الجدول.' })}
     <label class="opt"><input type="checkbox" name="active" value="1" ${exam.active ? 'checked' : ''}><span>الامتحان مفتوح للطلبة</span></label>
@@ -303,7 +349,12 @@ async function examResults(req, res, next) {
         where a.exam_id = $1 order by a.submitted_at desc nulls last, a.id desc`,
       [id]
     );
-    const graded = rows.filter(function (r) { return r.graded_at; });
+    const gradesPresent = [];
+    rows.forEach(function (r) { if (r.grade && gradesPresent.indexOf(r.grade) < 0) gradesPresent.push(r.grade); });
+    gradesPresent.sort(function (a, b) { return ui.GRADES.indexOf(a) - ui.GRADES.indexOf(b); });
+    const gFilter = ui.GRADES.indexOf(String(req.query.grade || '')) >= 0 ? String(req.query.grade) : '';
+    const shown = gFilter ? rows.filter(function (r) { return r.grade === gFilter; }) : rows;
+    const graded = shown.filter(function (r) { return r.graded_at; });
     const pct = function (r) {
       const t = Number(r.total_marks) || 0;
       if (!t) return null;
@@ -313,12 +364,13 @@ async function examResults(req, res, next) {
       ? Math.round(graded.reduce(function (a, r) { return a + (pct(r) || 0); }, 0) / graded.length)
       : null;
     const passed = graded.filter(function (r) { return (pct(r) || 0) >= Number(exam.pass_mark); }).length;
-    const trs = rows
+    const trs = shown
       .map(function (r) {
         const p = pct(r);
         const status = !r.submitted_at ? pill('بيحل دلوقتي', 'warn') : r.graded_at ? (p >= exam.pass_mark ? pill('ناجح', 'ok') : pill('راسب', 'bad')) : pill('بانتظار تصحيح المقالي', 'warn');
         return `<tr>
-          <td>${esc(r.student)}<div class="small muted">${esc(r.grade || '')}</div></td>
+          <td>${esc(r.student)}<div class="small muted">${esc(r.phone || '')}</div></td>
+          <td data-l="الصف">${esc(r.grade || '—')}</td>
           <td class="small" data-l="سلّم">${r.submitted_at ? esc(ui.fmtDate(r.submitted_at)) : '—'}</td>
           <td data-l="الدرجة التلقائية">${ui.ar(r.auto_score)}</td>
           <td data-l="مقالي">${r.manual_score == null ? '<span class="muted">—</span>' : ui.ar(r.manual_score)}</td>
@@ -335,16 +387,20 @@ async function examResults(req, res, next) {
   <a class="btn ghost sm" href="/admin/exams/${exam.id}">تعديل الامتحان</a>
   <a class="btn ghost sm" href="/admin/exams">كل الامتحانات</a>
 </div>
+${gradesPresent.length > 1 ? `<form method="get" action="/admin/exams/${exam.id}/results" class="card tight" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
+  <div style="flex:1 1 220px">${field('اقرأ النتائج لصف', 'grade', { type: 'select', value: gFilter, options: [['', 'كل الصفوف (' + ui.ar(rows.length) + ')']].concat(gradesPresent.map(function (g) { return [g, g + ' (' + ui.ar(rows.filter(function (r) { return r.grade === g; }).length) + ')']; })) })}</div>
+  <button class="btn sm" type="submit">اعرض</button>
+</form>` : ''}
 <div class="stats" style="margin:12px 0">
-  <div class="stat"><b>${ui.ar(rows.filter(function (r) { return r.submitted_at; }).length)}</b><span>طالب سلّم</span></div>
-  <div class="stat"><b>${avg == null ? '—' : ui.ar(avg) + '٪'}</b><span>متوسط الفصل</span></div>
+  <div class="stat"><b>${ui.ar(shown.filter(function (r) { return r.submitted_at; }).length)}</b><span>طالب سلّم</span></div>
+  <div class="stat"><b>${avg == null ? '—' : ui.ar(avg) + '٪'}</b><span>${gFilter ? 'متوسط الصف' : 'متوسط الفصل'}</span></div>
   <div class="stat"><b>${ui.ar(passed)}</b><span>ناجح</span></div>
-  <div class="stat"><b>${ui.ar(rows.filter(function (r) { return r.submitted_at && !r.graded_at; }).length)}</b><span>بانتظار تصحيحك</span></div>
+  <div class="stat"><b>${ui.ar(shown.filter(function (r) { return r.submitted_at && !r.graded_at; }).length)}</b><span>بانتظار تصحيحك</span></div>
 </div>
 <div class="card">
-  ${rows.length ? '<div class="tblwrap exm-rwrap"><table class="exm-rtable"><thead><tr><th>الطالب</th><th>سلّم</th><th>الدرجة التلقائية</th><th>مقالي</th><th>من</th><th>النسبة</th><th>الحالة</th><th></th></tr></thead><tbody>' + trs + '</tbody></table></div>' : '<p class="muted">مفيش طالب حل الامتحان لسه.</p>'}
+  ${shown.length ? '<div class="tblwrap exm-rwrap"><table class="exm-rtable"><thead><tr><th>الطالب</th><th>الصف</th><th>سلّم</th><th>الدرجة التلقائية</th><th>مقالي</th><th>من</th><th>النسبة</th><th>الحالة</th><th></th></tr></thead><tbody>' + trs + '</tbody></table></div>' : '<p class="muted">' + (rows.length ? 'مفيش طالب في الصف ده حل الامتحان.' : 'مفيش طالب حل الامتحان لسه.') + '</p>'}
 </div>
-<p class="small muted">المتوسط بيتحسب على النتائج المصححة كلها (تلقائي + مقالي). النسبة = الدرجة ÷ الدرجة الكلية × ١٠٠.</p>`;
+<p class="small muted">المتوسط بيتحسب على النتائج المصححة كلها (تلقائي + مقالي). النسبة = الدرجة ÷ الدرجة الكلية × ١٠٠. الامتحان ده ${esc(gradeText(exam))}.</p>`;
     await render(req, res, { title: 'نتائج الامتحان', active: '/admin/exams', body });
   } catch (e) {
     next(e);
@@ -450,8 +506,8 @@ async function studentExams(req, res, next) {
     const rows = await db.all(
       `select e.*, a.id as attempt_id, a.submitted_at, a.graded_at, a.auto_score, a.manual_score, a.total_marks
          from exams e left join exam_attempts a on a.exam_id = e.id and a.student_id = $1
-        where e.active = true order by e.id desc`,
-      [req.user.id]
+        where e.active = true and (cardinality(e.grades) = 0 or $2 = any(e.grades)) order by e.id desc`,
+      [req.user.id, req.user.grade || '']
     );
     const cards = rows
       .map(function (e) {
@@ -475,11 +531,13 @@ ${cards || '<div class="card"><p class="muted">مفيش امتحانات متا�
 }
 
 async function examsBlockHtml(studentId) {
+  const me = await db.one('select grade from users where id = $1', [studentId]);
+  const grade = (me && me.grade) || '';
   const rows = await db.all(
     `select e.*, a.id as attempt_id, a.submitted_at, a.graded_at, a.auto_score, a.manual_score, a.total_marks
        from exams e left join exam_attempts a on a.exam_id = e.id and a.student_id = $1
-      where e.active = true order by e.id desc limit 3`,
-    [studentId]
+      where e.active = true and (cardinality(e.grades) = 0 or $2 = any(e.grades)) order by e.id desc limit 3`,
+    [studentId, grade]
   );
   if (!rows.length) return '';
   const items = rows
@@ -503,7 +561,7 @@ async function examPage(req, res, next) {
     const s = await db.getSettings();
     const id = Number(req.params.id);
     const exam = await db.one('select * from exams where id = $1 and active = true', [id]);
-    if (!exam) return res.status(404).send(layout({ title: 'مش موجود', user: req.user, body: '<div class="card">الامتحان مش موجود.</div>', s }));
+    if (!exam || !visibleTo(exam, req.user.grade)) return res.status(404).send(layout({ title: 'مش موجود', user: req.user, body: '<div class="card">الامتحان مش موجود.</div>', s }));
     const qs = await getQuestions(id);
     const total = marksOf(qs) || Number(exam.total_marks) || 0;
     let attempt = await db.one('select * from exam_attempts where exam_id = $1 and student_id = $2', [id, req.user.id]);
@@ -595,7 +653,7 @@ async function examSubmit(req, res, next) {
   try {
     const id = Number(req.params.id);
     const exam = await db.one('select * from exams where id = $1', [id]);
-    if (!exam) return res.redirect('/app/exams');
+    if (!exam || !visibleTo(exam, req.user.grade)) return res.redirect('/app/exams');
     const attempt = await db.one('select * from exam_attempts where exam_id = $1 and student_id = $2', [id, req.user.id]);
     if (!attempt) return res.redirect('/app/exam/' + id);
     if (attempt.submitted_at) return res.redirect('/app/exam/' + id + '/result');
@@ -639,7 +697,7 @@ async function examResult(req, res, next) {
     const s = await db.getSettings();
     const id = Number(req.params.id);
     const exam = await db.one('select * from exams where id = $1', [id]);
-    if (!exam) return res.redirect('/app/exams');
+    if (!exam || !visibleTo(exam, req.user.grade)) return res.redirect('/app/exams');
     const attempt = await db.one('select * from exam_attempts where exam_id = $1 and student_id = $2', [id, req.user.id]);
     if (!attempt) return res.redirect('/app/exam/' + id);
     const qs = await getQuestions(id);

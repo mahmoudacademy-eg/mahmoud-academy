@@ -11,6 +11,7 @@ const sql = neon(url);
 
 const EXAM1 = {
   title: 'امتحان شامل — الحضارات القديمة',
+  grades: ['الصف الأول الإعدادي'],
   description: 'امتحان على الوحدة الأولى: الحضارة المصرية وبلاد الرافدين. الأسئلة التلقائية بتتصحح على طول، والمقالي بيصححه المستر.',
   duration: 20,
   pass: 60,
@@ -25,6 +26,7 @@ const EXAM1 = {
 };
 const EXAM2 = {
   title: 'امتحان سريع — الجغرافيا',
+  grades: ['الصف الرابع الابتدائي'],
   description: 'مراجعة سريعة على درس قارة إفريقيا: الموقع والأهمية.',
   duration: 10,
   pass: 50,
@@ -41,6 +43,7 @@ const STUDENTS = [
   { name: 'يوسف عبد الرحمن', phone: '01091000003', grade: 'الصف الأول الإعدادي' },
   { name: 'سلمى إبراهيم', phone: '01091000004', grade: 'الصف الأول الإعدادي' },
   { name: 'كريم فتحي', phone: '01091000005', grade: 'الصف الأول الإعدادي' },
+  { name: 'سارة خالد', phone: '01091000006', grade: 'الصف الرابع الابتدائي' },
 ];
 /* how each student did: correct-out-of-objective + essay mark (null = not marked yet) */
 const RESULTS = [
@@ -52,11 +55,11 @@ const RESULTS = [
 
 (async () => {
   await sql`delete from exams`;
-  await sql`delete from users where role = 'student' and phone in ('01091000001','01091000002','01091000003','01091000004','01091000005')`;
+  await sql`delete from users where role = 'student' and phone in ('01091000001','01091000002','01091000003','01091000004','01091000005','01091000006')`;
 
   async function makeExam(def) {
-    const [e] = await sql`insert into exams (title, description, duration_minutes, pass_mark, active)
-      values (${def.title}, ${def.description}, ${def.duration}, ${def.pass}, true) returning id`;
+    const [e] = await sql`insert into exams (title, description, duration_minutes, pass_mark, active, grades)
+      values (${def.title}, ${def.description}, ${def.duration}, ${def.pass}, true, ${def.grades || []}) returning id`;
     let sort = 0;
     const ids = [];
     let total = 0;

@@ -279,6 +279,7 @@ const SCHEMA = [
     awarded int,
     unique (attempt_id, question_id)
   )`,
+  `alter table exams add column if not exists grades text[] not null default '{}'`,
   `create index if not exists exam_questions_exam_idx on exam_questions (exam_id, sort)`,
   `create index if not exists exam_attempts_exam_idx on exam_attempts (exam_id, submitted_at)`,
   `create index if not exists exams_group_idx on exams (group_id)`
