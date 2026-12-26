@@ -232,7 +232,56 @@ const SCHEMA = [
   `create index if not exists access_student_idx on access (student_id, lesson_id)`,
   `create index if not exists progress_student_idx on progress (student_id)`,
   `create index if not exists attempts_student_idx on attempts (student_id, lesson_id)`,
-  `create index if not exists package_requests_status_idx on package_requests (status)`
+  `create index if not exists package_requests_status_idx on package_requests (status)`,
+  /* Electronic exams. group_id is carried from the start so a private group exam
+     later needs no migration; it stays null until groups exist. */
+  `create table if not exists exams (
+    id serial primary key,
+    title text not null,
+    description text not null default '',
+    lesson_id int references lessons(id) on delete set null,
+    group_id int,
+    duration_minutes int not null default 30,
+    pass_mark int not null default 50,
+    total_marks int not null default 0,
+    active boolean not null default true,
+    created_at timestamptz not null default now()
+  )`,
+  `create table if not exists exam_questions (
+    id serial primary key,
+    exam_id int not null references exams(id) on delete cascade,
+    kind text not null default 'mcq',
+    text text not null,
+    options jsonb,
+    correct int,
+    marks int not null default 1,
+    sort int not null default 0
+  )`,
+  `create table if not exists exam_attempts (
+    id serial primary key,
+    exam_id int not null references exams(id) on delete cascade,
+    student_id int not null references users(id) on delete cascade,
+    started_at timestamptz not null default now(),
+    submitted_at timestamptz,
+    auto_score int not null default 0,
+    manual_score int,
+    total_marks int not null default 0,
+    graded_at timestamptz,
+    graded_by int references users(id) on delete set null,
+    unique (exam_id, student_id)
+  )`,
+  `create table if not exists exam_answers (
+    id serial primary key,
+    attempt_id int not null references exam_attempts(id) on delete cascade,
+    question_id int not null references exam_questions(id) on delete cascade,
+    answer text not null default '',
+    picked int,
+    awarded int,
+    unique (attempt_id, question_id)
+  )`,
+  `create index if not exists exam_questions_exam_idx on exam_questions (exam_id, sort)`,
+  `create index if not exists exam_attempts_exam_idx on exam_attempts (exam_id, submitted_at)`,
+  `create index if not exists exams_group_idx on exams (group_id)`
 ];
 
 
