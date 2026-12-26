@@ -52,7 +52,7 @@ function subject(o) {
   const alt = esc(o.alt || 'المايسترو محمود حمدي');
   if (o.video) {
     return `<div class="scene-subject">
-      <video class="scene-cut is-video ma-video" poster="${esc(o.videoPoster || '')}" muted loop playsinline preload="none" data-src="${esc(o.video)}" aria-label="${alt}"></video>
+      <video class="scene-cut is-video ma-video" poster="${esc(o.videoPoster || '')}" muted loop playsinline preload="none" data-src="${esc(o.video)}"${o.videoSm ? ' data-src-sm="' + esc(o.videoSm) + '"' : ''} aria-label="${alt}"></video>
       <picture class="scene-still">
         <source srcset="${esc(o.webp)}" type="image/webp">
         <img class="scene-cut" src="${esc(o.png)}" alt="${alt}" width="${o.w || 860}" height="${o.h || 1090}" ${o.priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">
@@ -70,13 +70,16 @@ function subject(o) {
 /* Hero visual: the key-art panel with the cut-out on it. */
 function heroVisual(s) {
   const custom = s.hero_video_file_id ? '/file/' + s.hero_video_file_id : '';
-  const video = custom || '/assets/hero-loop.mp4';
-  const videoPoster = custom ? '' : '/assets/hero-loop-poster.jpg';
+  /* Two encodes of the same calm loop: a phone gets the 480x600 file, everything
+     else the 720x900 one. The poster is frame 0, so nothing pops when it starts. */
+  const video = custom || '/assets/hero-loop-720.mp4';
+  const videoSm = custom ? '' : '/assets/hero-loop-480.mp4';
+  const videoPoster = custom ? '' : '/assets/hero-loop-poster.webp';
   return `<div class="scene hero-scene${video ? ' has-video' : ''}" data-parallax>
     ${sceneArt()}
     <span class="scene-glow" aria-hidden="true"></span>
     <span class="scene-ground" aria-hidden="true"></span>
-    ${subject({ webp: '/assets/hero-cut.webp', png: '/assets/hero-cut.png', video, videoPoster, alt: 'المايسترو محمود حمدي', w: 860, h: 1090, priority: true })}
+    ${subject({ webp: '/assets/hero-cut.webp', png: '/assets/hero-cut.png', video, videoSm, videoPoster, alt: 'المايسترو محمود حمدي', w: 860, h: 1090, priority: true })}
     <span class="scene-vignette" aria-hidden="true"></span>
   </div>`;
 }

@@ -382,6 +382,12 @@ nav.top a.sec{display:none}
 .reel-band{display:grid;gap:0}
 .reel{margin:10px auto 0;max-width:420px;border-radius:22px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow);background:#0b142e;position:relative}
 .reel-v,.reel-still,.reel-gif{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover}
+/* five stills cross-fading in place of the old reel video */
+.reel{width:100%}
+.reel-slides{position:relative;width:100%;aspect-ratio:4/5}
+.reel-slide{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.1s ease}
+.reel-slide.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.reel-slide{transition:none}}
 .reel-still{display:none}
 .reel-gif{display:none}
 .reel.fallback .reel-v{display:none}

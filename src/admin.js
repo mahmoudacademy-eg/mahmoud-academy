@@ -834,12 +834,12 @@ async function settingsPage(req, res, next) {
     <div>
       <label class="f" for="f_reel_file_id">الصورة المتحركة في الرئيسية (MP4)</label>
       <input id="f_reel_file_id" name="reel_file" type="file" accept="video/mp4">
-      <div class="small muted" style="margin-top:4px">${s.reel_file_id ? 'مرفوعة · <a href="/file/' + s.reel_file_id + '" target="_blank">شوفها</a>' : 'مفيش مرفوعة، بنستخدم الفيديو الجاهز في المنصة.'} · غيّر الصور من هنا لو حبيت.</div>
+      <div class="small muted" style="margin-top:4px">${s.reel_file_id ? 'مرفوعة · <a href="/file/' + s.reel_file_id + '" target="_blank">شوفها</a>' : 'مفيش مرفوعة، بنستخدم خمس صور جاهزة بتتبدل لوحدها في الرئيسية.'} · غيّر الصور من هنا لو حبيت.</div>
     </div>
     <div>
       <label class="f" for="f_reel_poster_file_id">صورة الغلاف للفيديو (JPG)</label>
       <input id="f_reel_poster_file_id" name="reel_poster" type="file" accept="image/jpeg,image/png">
-      <div class="small muted" style="margin-top:4px">${s.reel_poster_file_id ? 'مرفوعة · <a href="/file/' + s.reel_poster_file_id + '" target="_blank">شوفها</a>' : 'بنستخدم أول فريم من الفيديو.'}</div>
+      <div class="small muted" style="margin-top:4px">${s.reel_poster_file_id ? 'مرفوعة · <a href="/file/' + s.reel_poster_file_id + '" target="_blank">شوفها</a>' : 'بنستخدم أول صورة من الخمس.'}</div>
     </div>
     ${field('لينك قناتك على يوتيوب', 'youtube_url', { value: s.youtube_url, dir: 'ltr', hint: 'زرار «ابدأ حصة مجانية» بيفتح اللينك ده في تاب جديد.' })}
     ${field('ليه تختار المنصة (سطر لكل ميزة: العنوان | الشرح)', 'why_items', { type: 'textarea', rows: 7, value: s.why_items, hint: 'لو سبتها فاضية، بنستخدم الستة الجاهزين.' })}

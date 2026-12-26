@@ -360,8 +360,27 @@ async function home(req, res, next) {
     const band3 = bandSrc(s.band3_file_id, '/assets/band-reviews.jpg');
     const band4 = bandSrc(s.band4_file_id, '/assets/band-pharaoh.jpg');
     const band5 = bandSrc(s.band5_file_id, '/assets/band-english.jpg');
-    const reelSrc = s.reel_file_id ? '/file/' + s.reel_file_id : '/assets/reel.mp4';
-    const reelPoster = s.reel_poster_file_id ? '/file/' + s.reel_poster_file_id : '/assets/reel-poster.jpg';
+    const reelOwn = !!s.reel_file_id;
+    const reelSrc = reelOwn ? '/file/' + s.reel_file_id : '';
+    const reelPoster = s.reel_poster_file_id ? '/file/' + s.reel_poster_file_id : '/assets/reel-1.webp';
+    const REEL_SLIDES = [
+      { src: '/assets/reel-1.webp', alt: 'غلاف المنصة — المايسترو محمود حمدي' },
+      { src: '/assets/reel-2.webp', alt: 'المستوى الأول — التاريخ المصري القديم' },
+      { src: '/assets/reel-3.webp', alt: 'مراجعات المستر محمود' },
+      { src: '/assets/reel-4.webp', alt: 'Social Studies — Mr. Mahmoud Hamdy' },
+      { src: '/assets/reel-5.webp', alt: 'MAHMOUD ACADEMY' },
+    ];
+    /* The reel used to be a 12 s video of five stills: 1.4 MB downloaded on load
+       before anyone scrolled to it. Now it is the same five pictures, cross-faded,
+       and they only arrive when the section is nearly in view. */
+    const reelInner = reelOwn
+      ? `<video class="reel-v ma-video" poster="${esc(reelPoster)}" muted loop playsinline preload="none" data-src="${esc(reelSrc)}" width="720" height="900" aria-label="صور المايسترو والمنصة بتتقلب"></video>
+      <img class="reel-still on" src="${esc(reelPoster)}" alt="المايسترو محمود حمدي" width="720" height="900" decoding="async">`
+      : REEL_SLIDES.map(function (sl, i) {
+          return i === 0
+            ? `<img class="reel-slide on" src="${esc(sl.src)}" alt="${esc(sl.alt)}" width="720" height="900" decoding="async">`
+            : `<img class="reel-slide" data-src="${esc(sl.src)}" alt="${esc(sl.alt)}" width="720" height="900" decoding="async">`;
+        }).join('');
     const band1Crop = s.band1_file_id ? '' : ' crop-a';
     const band2Crop = s.band2_file_id ? '' : ' crop-b';
 
@@ -395,12 +414,8 @@ async function home(req, res, next) {
   <p class="eyebrow2">شوف المنصة</p>
   <div class="sec-head"><h2>جولة سريعة مع المايسترو</h2><span class="muted small">صورة متحركة</span></div>
   <div class="reel-band">
-    <div class="reel">
-      <video class="reel-v" poster="${esc(reelPoster)}" muted loop playsinline autoplay preload="metadata" width="720" height="900" aria-label="صور المايسترو والمنصة بتتقلب">
-        <source src="${esc(reelSrc)}" type="video/mp4">
-      </video>
-      <img class="reel-gif" data-src="/assets/reel.gif" alt="صور المايسترو والمنصة" width="720" height="900" loading="lazy" decoding="async">
-      <img class="reel-still" src="${esc(reelPoster)}" alt="المايسترو محمود حمدي" width="720" height="900" loading="lazy" decoding="async">
+    <div class="reel reel-slides" id="reelSlides">
+      ${reelInner}
     </div>
     <div class="reel-side">
       <p class="reel-cap">التاريخ والجغرافيا والدراسات الاجتماعية بشرح مبسط، ومراجعات وامتحانات بتصحح فورًا.</p>
@@ -668,7 +683,7 @@ ${s.band2_file_id ? `<section class="band rv" id="notes">
 </script>`;
 
     const herojs = `<script>
-(function(){var vs=document.querySelectorAll('video[data-src]');if(!vs.length)return;
+(function(){var vs=document.querySelectorAll('video.ma-video:not(.reel-v)');if(!vs.length)return;
  for(var i=0;i<vs.length;i++)(function(v){
   var box=v.parentNode,still=box?box.querySelector('.scene-still'):null;
   /* The still is a last resort for a broken file only. A refused autoplay keeps the
@@ -680,6 +695,8 @@ ${s.band2_file_id ? `<section class="band rv" id="notes">
   v.addEventListener('playing',function(){if(still)still.classList.remove('on');v.classList.remove('off');});
   ['pointerdown','keydown','touchstart','scroll'].forEach(function(ev){window.addEventListener(ev,go,{passive:true});});
   var src=v.getAttribute('data-src');
+  var small=v.getAttribute('data-src-sm');
+  if(small&&window.matchMedia&&window.matchMedia('(max-width:640px)').matches)src=small;
   if(src&&!v.getAttribute('src')){v.setAttribute('src',src);if(v.load)v.load();}
   go();
  })(vs[i]);
@@ -691,6 +708,22 @@ ${s.band2_file_id ? `<section class="band rv" id="notes">
     try{ if(localStorage.getItem('ma-ann')==='1') bar.style.display='none'; }catch(e){}
     var x=bar.querySelector('[data-ann-x]');
     if(x)x.addEventListener('click',function(){bar.style.display='none';try{localStorage.setItem('ma-ann','1');}catch(e){}});
+  }
+  var reel=document.getElementById('reelSlides');
+  if(reel){
+    var vid=reel.querySelector('video');
+    var slides=[].slice.call(reel.querySelectorAll('.reel-slide'));
+    var loaded=false,cur=0,timer=null;
+    function loadAll(){
+      if(loaded)return; loaded=true;
+      slides.forEach(function(im){var s=im.getAttribute('data-src');if(s&&!im.getAttribute('src'))im.src=s;});
+      if(vid){var s=vid.getAttribute('data-src');if(s&&!vid.getAttribute('src')){vid.src=s;if(vid.load)vid.load();}var pr=vid.play();if(pr&&pr.catch)pr.catch(function(){});}
+    }
+    function start(){ if(timer||!slides.length)return; timer=setInterval(function(){ slides[cur].classList.remove('on'); cur=(cur+1)%slides.length; slides[cur].classList.add('on'); },3400); }
+    if('IntersectionObserver' in window){
+      var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ loadAll(); start(); io.disconnect(); } }); },{rootMargin:'300px 0px'});
+      io.observe(reel);
+    } else { loadAll(); start(); }
   }
   var grid=document.getElementById('catGrid');
   if(grid){
