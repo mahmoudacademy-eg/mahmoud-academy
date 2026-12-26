@@ -709,4 +709,40 @@ html[data-theme="light"] .about-portrait .scene-ground,html[data-theme="light"] 
    sticky header instead of hiding the section heading underneath it. */
 section[id]{scroll-margin-top:104px}
 @media(max-width:700px){section[id]{scroll-margin-top:124px}}
+
+/* ---------- electronic exams ---------- */
+.exm-bar{position:sticky;top:0;z-index:60;background:var(--hdr);border-bottom:1px solid var(--line2);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.exm-barin{max-width:1080px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.exm-clock{display:flex;align-items:baseline;gap:8px}
+.exm-clock span:first-child{font-family:var(--fd);font-size:26px;line-height:1;color:var(--gold);font-variant-numeric:tabular-nums}
+.exm-clock.low span:first-child,.exm-clock span.low{color:var(--bad)}
+.exm-clock .small{color:var(--mute)}
+.exm-barmeta{color:var(--mute);margin-inline-start:auto}
+.exm-qhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.exm-num{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:9px;
+  background:var(--soft);color:var(--gold);font-weight:800;font-size:13px}
+.exm-qtext{margin:0 0 10px;font-size:16px;line-height:1.8;font-weight:600}
+.exm-answer{margin:8px 0 10px;padding:12px 14px;border-radius:var(--r-sm);background:var(--field);
+  border:1px solid var(--line);font-size:14.5px;line-height:1.85;white-space:pre-wrap}
+.exm-qform .row2{align-items:end}
+.exm-sum{display:flex;gap:22px;flex-wrap:wrap;margin:2px 0}
+.exm-sum b{display:block;font-family:var(--fd);font-size:26px;color:var(--gold);line-height:1}
+.exm-sum span{font-size:12.5px;color:var(--mute)}
+.exm-result{text-align:center;padding:26px 18px}
+.exm-score{display:flex;align-items:baseline;justify-content:center;gap:8px;margin:10px 0 4px}
+.exm-score b{font-family:var(--fd);font-size:clamp(44px,9vw,64px);line-height:1;color:var(--gold)}
+.exm-score span{color:var(--mute);font-size:15px}
+.exm-verdict{font-size:14.5px;color:var(--ink);margin:6px 0 14px}
+.exm-result.pass{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.exm-result.fail{border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+.exm-block .exm-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.exm-block .exm-row:last-child{border-bottom:0}
+.exm-rowmain{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 220px}
+.exm-itemtop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.exm-itemtop h3{margin:0;font-size:17px}
+.exm-item{display:flex;flex-direction:column;gap:8px}
+.exm-item .btn{margin-top:auto}
+.exm-grid{display:grid;gap:16px}
+@media(min-width:760px){.exm-grid{grid-template-columns:1fr 1fr}}
 `;

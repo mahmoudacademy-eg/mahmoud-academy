@@ -1035,6 +1035,7 @@ ${tourHtml}
   </div>
   <div class="navbtns"><a class="btn ghost sm" href="/app/redeem">عندي كود درس</a><a class="btn ghost sm" href="/store">المتجر</a><a class="btn ghost sm" href="/store/orders">طلباتي</a></div>
 </div>
+${await require('./exams').examsBlockHtml(req.user.id)}
 ${blocks || '<div class="card"><p class="muted">لسه مفيش دروس مضافة.</p></div>'}
 ${await require('./phase2').studentExtrasHtml(req.user.id)}`;
 

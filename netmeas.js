@@ -1,0 +1,37 @@
+const puppeteer=require('puppeteer-core');
+const U='https://mahmoud-academy.onrender.com/';
+(async()=>{
+ const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
+ const p=await b.newPage();
+ await p.setViewport({width:390,height:844,isMobile:true,deviceScaleFactor:2});
+ await p.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1');
+ const cdp=await p.target().createCDPSession();
+ await cdp.send('Network.enable');
+ const reqs=new Map();
+ const done=[];
+ cdp.on('Network.requestWillBeSent',e=>{reqs.set(e.requestId,{url:e.request.url,type:e.type})});
+ cdp.on('Network.responseReceived',e=>{const r=reqs.get(e.requestId);if(r){r.status=e.response.status;r.mime=e.response.mimeType;}});
+ cdp.on('Network.loadingFinished',e=>{const r=reqs.get(e.requestId);if(r){r.bytes=e.encodedDataLength;done.push(r);}});
+ await p.goto(U,{waitUntil:'networkidle2',timeout:180000});
+ await new Promise(r=>setTimeout(r,6000));
+ const hero=await p.evaluate(()=>{const v=document.querySelector('.scene-cut.is-video')||document.querySelector('video');
+   return {preload:v.getAttribute('preload'),hasSrc:!!v.getAttribute('src'),dataSrc:v.getAttribute('data-src'),currentSrc:v.currentSrc,paused:v.paused,ct:+v.currentTime.toFixed(2),rs:v.readyState,poster:v.getAttribute('poster')};});
+ console.log('HERO AT 6s NO SCROLL', JSON.stringify(hero));
+ const sum={};done.forEach(r=>{const k=r.url.split('?')[0].split('/').pop();sum[k]=(sum[k]||0)+r.bytes;});
+ const media=done.filter(r=>/mp4|poster|\.jpg|\.png|\.webp|\.gif|\.svg/.test(r.url));
+ console.log('MEDIA REQUESTS BEFORE SCROLL:');
+ media.forEach(r=>console.log('  ',r.status,(r.bytes/1024).toFixed(1)+'KB',r.url.replace('https://mahmoud-academy.onrender.com','')));
+ const total=done.reduce((a,r)=>a+r.bytes,0);
+ console.log('TOTAL PAGE BYTES BEFORE SCROLL', (total/1024).toFixed(1)+'KB', 'requests',done.length);
+ // now scroll to the reel
+ await p.evaluate(()=>{const r=document.querySelector('#reel');window.scrollTo(0,r.getBoundingClientRect().top+window.scrollY-100);});
+ await new Promise(r=>setTimeout(r,5000));
+ const reel=await p.evaluate(()=>{const v=document.querySelector('.reel-v');
+   return {preload:v.getAttribute('preload'),currentSrc:v.currentSrc,paused:v.paused,ct:+v.currentTime.toFixed(2),rs:v.readyState,poster:v.getAttribute('poster')};});
+ console.log('REEL AFTER SCROLL', JSON.stringify(reel));
+ const media2=done.filter(r=>/reel|\.mp4/.test(r.url));
+ console.log('VIDEO REQUESTS:');media2.forEach(r=>console.log('  ',r.status,(r.bytes/1024).toFixed(1)+'KB',r.url.replace('https://mahmoud-academy.onrender.com','')));
+ const total2=done.reduce((a,r)=>a+r.bytes,0);
+ console.log('TOTAL AFTER SCROLL', (total2/1024).toFixed(1)+'KB','requests',done.length);
+ await b.close();
+})().catch(e=>{console.error('FAIL',e.message);process.exit(1)});

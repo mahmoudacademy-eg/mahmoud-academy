@@ -12,6 +12,7 @@ function tabs(active) {
   const items = [
     ['/admin', 'الرئيسية'],
     ['/admin/lessons', 'الدروس'],
+    ['/admin/exams', 'الامتحانات'],
     ['/admin/products', 'المنتجات'],
     ['/admin/orders', 'طلبات المتجر'],
     ['/admin/attendance', 'الحضور'],
