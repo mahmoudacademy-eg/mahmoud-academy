@@ -377,9 +377,7 @@ async function home(req, res, next) {
       ? `<video class="reel-v ma-video" poster="${esc(reelPoster)}" muted loop playsinline preload="none" data-src="${esc(reelSrc)}" width="720" height="900" aria-label="صور المايسترو والمنصة بتتقلب"></video>
       <img class="reel-still on" src="${esc(reelPoster)}" alt="المايسترو محمود حمدي" width="720" height="900" decoding="async">`
       : REEL_SLIDES.map(function (sl, i) {
-          return i === 0
-            ? `<img class="reel-slide on" src="${esc(sl.src)}" alt="${esc(sl.alt)}" width="720" height="900" decoding="async">`
-            : `<img class="reel-slide" data-src="${esc(sl.src)}" alt="${esc(sl.alt)}" width="720" height="900" decoding="async">`;
+          return `<img class="reel-slide${i === 0 ? ' on' : ''}" data-src="${esc(sl.src)}" alt="${esc(sl.alt)}" width="720" height="900" decoding="async">`;
         }).join('');
     const band1Crop = s.band1_file_id ? '' : ' crop-a';
     const band2Crop = s.band2_file_id ? '' : ' crop-b';
