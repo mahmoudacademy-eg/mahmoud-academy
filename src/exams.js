@@ -320,7 +320,7 @@ async function examResults(req, res, next) {
         return `<tr>
           <td>${esc(r.student)}<div class="small muted">${esc(r.grade || '')}</div></td>
           <td class="small" data-l="سلّم">${r.submitted_at ? esc(ui.fmtDate(r.submitted_at)) : '—'}</td>
-          <td data-l="تلقائي">${ui.ar(r.auto_score)}</td>
+          <td data-l="الدرجة التلقائية">${ui.ar(r.auto_score)}</td>
           <td data-l="مقالي">${r.manual_score == null ? '<span class="muted">—</span>' : ui.ar(r.manual_score)}</td>
           <td data-l="من">${ui.ar(r.total_marks)}</td>
           <td data-l="النسبة">${p == null ? '<span class="muted">—</span>' : '<b>' + ui.ar(p) + '٪</b>'}</td>
@@ -342,7 +342,7 @@ async function examResults(req, res, next) {
   <div class="stat"><b>${ui.ar(rows.filter(function (r) { return r.submitted_at && !r.graded_at; }).length)}</b><span>بانتظار تصحيحك</span></div>
 </div>
 <div class="card">
-  ${rows.length ? '<div class="tblwrap exm-rwrap"><table class="exm-rtable"><thead><tr><th>الطالب</th><th>سلّم</th><th>تلقائي</th><th>مقالي</th><th>من</th><th>النسبة</th><th>الحالة</th><th></th></tr></thead><tbody>' + trs + '</tbody></table></div>' : '<p class="muted">مفيش طالب حل الامتحان لسه.</p>'}
+  ${rows.length ? '<div class="tblwrap exm-rwrap"><table class="exm-rtable"><thead><tr><th>الطالب</th><th>سلّم</th><th>الدرجة التلقائية</th><th>مقالي</th><th>من</th><th>النسبة</th><th>الحالة</th><th></th></tr></thead><tbody>' + trs + '</tbody></table></div>' : '<p class="muted">مفيش طالب حل الامتحان لسه.</p>'}
 </div>
 <p class="small muted">المتوسط بيتحسب على النتائج المصححة كلها (تلقائي + مقالي). النسبة = الدرجة ÷ الدرجة الكلية × ١٠٠.</p>`;
     await render(req, res, { title: 'نتائج الامتحان', active: '/admin/exams', body });
